@@ -1,0 +1,20 @@
+{
+  "name": "qr-mini-program",
+  "version": "0.1.0",
+  "private": true,
+  "description": "参数化二维码美化引擎（小程序商用）· M1 核心引擎",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "qrcode-generator": "^1.4.4"
+  },
+  "devDependencies": {
+    "@types/qrcode-generator": "^1.0.6",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
+  }
+}

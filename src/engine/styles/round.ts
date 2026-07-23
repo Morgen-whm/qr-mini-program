@@ -1,0 +1,35 @@
+/**
+ * 圆点风格：数据点画成圆点，定位点默认带圆角，观感更柔和。
+ */
+import { StyleRenderer, forEachDataModule } from './base';
+import { buildEyes } from './eyes';
+import { DrawCommand } from '../model/drawCommand';
+import { clamp } from '../utils/rng';
+
+export const roundStyle: StyleRenderer = {
+  id: 'round',
+  name: '圆点',
+  defaultParams: {
+    /** 圆点直径相对模块的比例 0.3~1 */
+    dotScale: 1,
+    /** 定位点圆角比例 0~0.5 */
+    eyeRadius: 0.5,
+  },
+  build(ctx) {
+    const { matrix, margin, foreground, params } = ctx;
+    const scale = clamp(params.dotScale ?? 1, 0.3, 1);
+
+    const cmds: DrawCommand[] = [];
+    forEachDataModule(matrix, (r, c) => {
+      cmds.push({
+        kind: 'circle',
+        cx: margin + c + 0.5,
+        cy: margin + r + 0.5,
+        radius: 0.5 * scale,
+        fill: foreground,
+      });
+    });
+    cmds.push(...buildEyes(ctx, clamp(params.eyeRadius ?? 0.5, 0, 0.5)));
+    return cmds;
+  },
+};
