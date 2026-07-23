@@ -60,3 +60,4 @@ export * from './encoder/types';
 export * from './model/drawCommand';
 export { listStyles, getStyle, styleRegistry } from './styles';
 export type { StyleRenderer, StyleContext } from './styles/base';
+export type { ParamSchema, ParamControl } from './params/schema';

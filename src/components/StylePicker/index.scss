@@ -1,0 +1,19 @@
+.style-picker {
+  white-space: nowrap;
+  width: 100%;
+
+  .style-chip {
+    display: inline-block;
+    padding: 12px 28px;
+    margin-right: 16px;
+    border-radius: 999px;
+    background: #f0f2f5;
+    color: #4a5059;
+    font-size: 28px;
+
+    &.active {
+      background: var(--brand, #1a73e8);
+      color: #fff;
+    }
+  }
+}

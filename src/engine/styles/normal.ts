@@ -19,6 +19,11 @@ export const normalStyle: StyleRenderer = {
     /** 定位点圆角比例 0~0.5 */
     eyeRadius: 0,
   },
+  paramsSchema: [
+    { key: 'size', type: 'range', label: '点大小', min: 0.3, max: 1, step: 0.05 },
+    { key: 'radius', type: 'range', label: '点圆角', min: 0, max: 0.5, step: 0.05 },
+    { key: 'eyeRadius', type: 'range', label: '定位点圆角', min: 0, max: 0.5, step: 0.05 },
+  ],
   build(ctx) {
     const { matrix, margin, foreground, params } = ctx;
     const size = clamp(params.size ?? 1, 0.3, 1);

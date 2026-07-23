@@ -1,0 +1,72 @@
+.empty {
+  padding: 200px 0;
+  text-align: center;
+  color: #8a9099;
+  font-size: 30px;
+}
+
+.page {
+  padding: 24px 24px 140px;
+
+  .list {
+    .row {
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 20px;
+
+      .thumb {
+        width: 96px;
+        height: 96px;
+        flex: 0 0 96px;
+        margin-right: 24px;
+      }
+
+      .meta {
+        flex: 1;
+        overflow: hidden;
+
+        .text {
+          display: block;
+          font-size: 30px;
+          color: #1f2329;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .sub {
+          display: block;
+          margin-top: 8px;
+          font-size: 24px;
+          color: #8a9099;
+        }
+      }
+
+      .del {
+        flex: 0 0 auto;
+        padding: 12px 20px;
+        color: #e8453c;
+        font-size: 28px;
+      }
+    }
+  }
+
+  .footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 20px 24px calc(20px + env(safe-area-inset-bottom)) 24px;
+    background: rgba(245, 246, 248, 0.94);
+
+    .btn {
+      border-radius: 999px;
+      background: #fff;
+      color: #e8453c;
+      font-size: 30px;
+    }
+  }
+}

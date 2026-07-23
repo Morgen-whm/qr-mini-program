@@ -4,6 +4,7 @@
  */
 import { QRMatrix, QRPointType } from '../encoder/types';
 import { DrawCommand } from '../model/drawCommand';
+import { ParamSchema } from '../params/schema';
 
 /** 风格算法的输入上下文 */
 export interface StyleContext {
@@ -26,6 +27,8 @@ export interface StyleRenderer {
   name: string;
   /** 默认参数 */
   defaultParams: Record<string, any>;
+  /** 可调参数的声明，供 UI 自动生成参数面板 */
+  paramsSchema: ParamSchema;
   /** 核心：产出绘制指令 */
   build(ctx: StyleContext): DrawCommand[];
 }

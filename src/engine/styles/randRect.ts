@@ -22,6 +22,13 @@ export const randRectStyle: StyleRenderer = {
     /** 定位点圆角比例 0~0.5 */
     eyeRadius: 0.2,
   },
+  paramsSchema: [
+    { key: 'seed', type: 'seed', label: '随机种子' },
+    { key: 'minScale', type: 'range', label: '最小尺寸', min: 0.3, max: 1, step: 0.05 },
+    { key: 'maxScale', type: 'range', label: '最大尺寸', min: 0.3, max: 1, step: 0.05 },
+    { key: 'radius', type: 'range', label: '点圆角', min: 0, max: 0.5, step: 0.05 },
+    { key: 'eyeRadius', type: 'range', label: '定位点圆角', min: 0, max: 0.5, step: 0.05 },
+  ],
   build(ctx) {
     const { matrix, margin, foreground, params } = ctx;
     const min = clamp(params.minScale ?? 0.5, 0.3, 1);

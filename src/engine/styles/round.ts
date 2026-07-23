@@ -15,6 +15,10 @@ export const roundStyle: StyleRenderer = {
     /** 定位点圆角比例 0~0.5 */
     eyeRadius: 0.5,
   },
+  paramsSchema: [
+    { key: 'dotScale', type: 'range', label: '圆点大小', min: 0.3, max: 1, step: 0.05 },
+    { key: 'eyeRadius', type: 'range', label: '定位点圆角', min: 0, max: 0.5, step: 0.05 },
+  ],
   build(ctx) {
     const { matrix, margin, foreground, params } = ctx;
     const scale = clamp(params.dotScale ?? 1, 0.3, 1);

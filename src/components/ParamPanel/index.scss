@@ -1,0 +1,25 @@
+.param-panel {
+  .param-row {
+    margin-bottom: 8px;
+
+    .param-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 28px;
+      color: #4a5059;
+
+      .param-value {
+        color: #8a9099;
+        font-size: 26px;
+      }
+    }
+
+    .seed-btn {
+      margin: 8px 0 0;
+      background: #f0f2f5;
+      color: #1f2329;
+      font-size: 26px;
+    }
+  }
+}

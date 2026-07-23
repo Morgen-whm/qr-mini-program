@@ -1,0 +1,96 @@
+/**
+ * 生成页：输入内容 → 选风格 → 调参/选色 → 实时预览 → 去结果页导出。
+ */
+import { View, Text, Textarea, Button } from '@tarojs/components';
+import Taro from '@tarojs/taro';
+import { useMemo } from 'react';
+import QRPreview from '../../components/QRPreview';
+import StylePicker from '../../components/StylePicker';
+import ParamPanel from '../../components/ParamPanel';
+import ColorPicker from '../../components/ColorPicker';
+import { useQRStore } from '../../store/qrStore';
+import { ErrorCorrectLevel, GenerateOptions } from '../../engine';
+import './index.scss';
+
+const LEVELS: ErrorCorrectLevel[] = ['L', 'M', 'Q', 'H'];
+
+export default function Index() {
+  const s = useQRStore();
+
+  const options = useMemo<GenerateOptions>(
+    () => ({
+      styleId: s.styleId,
+      level: s.level,
+      foreground: s.foreground,
+      background: s.background,
+      margin: s.margin,
+      params: s.params,
+    }),
+    [s.styleId, s.level, s.foreground, s.background, s.margin, s.params],
+  );
+
+  const goResult = () => {
+    if (!s.text.trim()) {
+      Taro.showToast({ title: '请先输入内容', icon: 'none' });
+      return;
+    }
+    Taro.navigateTo({ url: '/pages/result/result' });
+  };
+
+  return (
+    <View className="page">
+      <View className="preview-wrap">
+        <QRPreview text={s.text || ' '} options={options} size={240} />
+      </View>
+
+      <View className="card">
+        <Text className="card-title">内容</Text>
+        <Textarea
+          className="text-input"
+          value={s.text}
+          placeholder="输入网址、文本或名片信息"
+          maxlength={800}
+          autoHeight
+          onInput={(e) => s.setText(e.detail.value)}
+        />
+      </View>
+
+      <View className="card">
+        <Text className="card-title">风格</Text>
+        <StylePicker value={s.styleId} onChange={s.setStyle} />
+        <ParamPanel styleId={s.styleId} params={s.params} onChange={s.setParam} />
+      </View>
+
+      <View className="card">
+        <Text className="card-title">前景色</Text>
+        <ColorPicker value={s.foreground} onChange={s.setForeground} />
+        <Text className="card-title mt">背景色</Text>
+        <ColorPicker value={s.background} onChange={s.setBackground} />
+      </View>
+
+      <View className="card">
+        <Text className="card-title">纠错等级（带 Logo 建议 H）</Text>
+        <View className="level-row">
+          {LEVELS.map((lv) => (
+            <View
+              key={lv}
+              className={`level-chip ${s.level === lv ? 'active' : ''}`}
+              onClick={() => s.setLevel(lv)}
+            >
+              <Text>{lv}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View className="footer">
+        <Button className="btn ghost" onClick={() => Taro.navigateTo({ url: '/pages/history/history' })}>
+          历史
+        </Button>
+        <Button className="btn primary" onClick={goResult}>
+          生成并导出
+        </Button>
+      </View>
+    </View>
+  );
+}

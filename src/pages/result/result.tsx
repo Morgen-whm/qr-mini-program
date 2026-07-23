@@ -1,0 +1,76 @@
+/**
+ * 结果页：大图预览 + 保存相册 + 分享。进入时把当前配置写入历史。
+ */
+import { View, Text, Button } from '@tarojs/components';
+import Taro, { useLoad } from '@tarojs/taro';
+import { useMemo, useRef } from 'react';
+import QRPreview from '../../components/QRPreview';
+import { useQRStore } from '../../store/qrStore';
+import { GenerateOptions } from '../../engine';
+import { saveCanvasToAlbum } from '../../services/export';
+import { addHistory } from '../../services/history';
+import './result.scss';
+
+export default function Result() {
+  const s = useQRStore();
+  const canvasRef = useRef<{ canvas: any; pixelSize: number } | null>(null);
+
+  const options = useMemo<GenerateOptions>(
+    () => ({
+      styleId: s.styleId,
+      level: s.level,
+      foreground: s.foreground,
+      background: s.background,
+      margin: s.margin,
+      params: s.params,
+    }),
+    [s.styleId, s.level, s.foreground, s.background, s.margin, s.params],
+  );
+
+  // 进入结果页即记入历史
+  useLoad(() => {
+    addHistory(s.snapshot());
+  });
+
+  const onSave = async () => {
+    if (!canvasRef.current) {
+      Taro.showToast({ title: '还在生成，请稍候', icon: 'none' });
+      return;
+    }
+    try {
+      Taro.showLoading({ title: '保存中' });
+      await saveCanvasToAlbum(canvasRef.current.canvas, canvasRef.current.pixelSize);
+      Taro.hideLoading();
+      Taro.showToast({ title: '已保存到相册', icon: 'success' });
+    } catch (e: any) {
+      Taro.hideLoading();
+      Taro.showToast({ title: '保存失败：' + (e?.errMsg || '未知错误'), icon: 'none' });
+    }
+  };
+
+  return (
+    <View className="page">
+      <View className="preview-card">
+        <QRPreview
+          text={s.text || ' '}
+          options={options}
+          size={300}
+          canvasId="qrcanvas-result"
+          onReady={(canvas, pixelSize) => {
+            canvasRef.current = { canvas, pixelSize };
+          }}
+        />
+        <Text className="content-preview">{s.text}</Text>
+      </View>
+
+      <View className="actions">
+        <Button className="btn primary" onClick={onSave}>
+          保存到相册
+        </Button>
+        <Button className="btn ghost" openType="share">
+          分享给好友
+        </Button>
+      </View>
+    </View>
+  );
+}

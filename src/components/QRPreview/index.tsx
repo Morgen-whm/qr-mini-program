@@ -1,0 +1,71 @@
+/**
+ * 二维码预览组件：封装小程序 Canvas 2D，随 props 变化防抖重绘。
+ * 通过 onReady 把 canvas 节点暴露出去，供结果页导出图片。
+ */
+import { Canvas } from '@tarojs/components';
+import Taro from '@tarojs/taro';
+import { useEffect, useRef } from 'react';
+import { generate, GenerateOptions } from '../../engine';
+import { renderCanvas2D } from '../../renderers/canvas2d';
+
+interface Props {
+  text: string;
+  options: GenerateOptions;
+  /** CSS 显示边长(px)，默认 260 */
+  size?: number;
+  /** 画布 id，一页多个预览时需保证唯一 */
+  canvasId?: string;
+  /** 绘制完成回调，返回 canvas 节点与物理像素尺寸(用于导出) */
+  onReady?: (canvas: any, pixelSize: number) => void;
+}
+
+export default function QRPreview({
+  text,
+  options,
+  size = 260,
+  canvasId = 'qrcanvas',
+  onReady,
+}: Props) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const draw = () => {
+    const query = Taro.createSelectorQuery();
+    query
+      .select(`#${canvasId}`)
+      .fields({ node: true, size: true })
+      .exec((res) => {
+        if (!res || !res[0] || !res[0].node) return;
+        const canvas = res[0].node;
+        const ctx = canvas.getContext('2d');
+        const dpr = Taro.getSystemInfoSync().pixelRatio || 2;
+        const pixelSize = size * dpr;
+        canvas.width = pixelSize;
+        canvas.height = pixelSize;
+        try {
+          const scene = generate(text, options);
+          renderCanvas2D(scene, ctx, pixelSize);
+          onReady && onReady(canvas, pixelSize);
+        } catch {
+          // 内容为空等异常忽略，等待下次有效输入
+        }
+      });
+  };
+
+  useEffect(() => {
+    if (timer.current) clearTimeout(timer.current);
+    // 防抖 120ms，同时给 canvas 节点挂载留出时间
+    timer.current = setTimeout(draw, 120);
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, JSON.stringify(options), size]);
+
+  return (
+    <Canvas
+      type="2d"
+      id={canvasId}
+      style={{ width: `${size}px`, height: `${size}px` }}
+    />
+  );
+}
