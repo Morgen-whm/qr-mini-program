@@ -15,7 +15,7 @@
  *   });
  */
 import { DrawScene } from '../engine/model/drawCommand';
-import { Canvas2DLike } from './types';
+import { Canvas2DLike, RenderExtras } from './types';
 
 /** 画一个圆角矩形路径（不 fill，调用方负责 fill） */
 function roundRectPath(
@@ -52,6 +52,7 @@ export function renderCanvas2D(
   scene: DrawScene,
   ctx: Canvas2DLike,
   pixelSize: number,
+  extras: RenderExtras = {},
 ): void {
   const s = pixelSize / scene.logicalSize; // 模块单位 → 像素
 
@@ -85,4 +86,14 @@ export function renderCanvas2D(
     }
   }
   ctx.globalAlpha = 1;
+
+  if (extras.watermark) {
+    ctx.globalAlpha = 0.4;
+    ctx.fillStyle = '#8a9099';
+    ctx.font = `${Math.round(pixelSize * 0.035)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(extras.watermark, pixelSize / 2, pixelSize - pixelSize * 0.02);
+    ctx.globalAlpha = 1;
+  }
 }

@@ -9,6 +9,8 @@
 
 - **M1 · 核心引擎**（已完成）：文本 → 点阵 → 参数化风格 → 渲染，框架无关、可测试。
 - **M2 · Taro 小程序**（已完成）：生成页 / 结果页 / 历史页，实时预览、导出保存。
+- **M3 · 商业化**（已完成）：会员体系、微信支付（云函数）、免费版水印/会员去水印、
+  高级风格门控、开源声明页、埋点。
 
 ```
 src/
@@ -20,10 +22,12 @@ src/
 │   ├── utils/              # 确定性随机等工具
 │   └── index.ts            # 对外入口 generate()
 ├── renderers/              # 渲染适配层：canvas2d（小程序）/ svg（导出·H5·测试）
-├── store/                  # 全局状态（zustand）
-├── services/               # export（导出相册）/ history（本地历史）
+├── config/                 # features（套餐/开关）/ notices（开源声明文本）
+├── store/                  # qrStore（二维码配置）/ userStore（会员）
+├── services/               # export / history / membership / payment / analytics
 ├── components/             # QRPreview / StylePicker / ParamPanel / ColorPicker
-└── pages/                  # index（生成）/ result（导出）/ history（历史）
+└── pages/                  # index / result / history / mine（会员）/ notices（声明）
+cloud/functions/pay/        # 微信支付云函数（详见 cloud/README.md）
 ```
 
 ## 快速使用
@@ -79,5 +83,5 @@ npm run dev:weapp     # 编译到 dist/，watch 模式
 
 - [x] **M1** 核心引擎：编码器 + 3 种风格 + Canvas/SVG 渲染 + 单测
 - [x] **M2** 可用小程序：Taro 页面、参数面板、实时预览、导出保存、历史记录
-- [ ] **M3** 商业化：会员、支付、开源声明页
+- [x] **M3** 商业化：会员体系、微信支付（云函数）、水印/去水印、风格门控、开源声明页、埋点
 - [ ] **M4** 增强：更多风格、AI 风格云代理、多端适配

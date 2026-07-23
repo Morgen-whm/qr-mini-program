@@ -2,17 +2,21 @@
  * 结果页：大图预览 + 保存相册 + 分享。进入时把当前配置写入历史。
  */
 import { View, Text, Button } from '@tarojs/components';
-import Taro, { useLoad } from '@tarojs/taro';
+import Taro, { useLoad, useShareAppMessage } from '@tarojs/taro';
 import { useMemo, useRef } from 'react';
 import QRPreview from '../../components/QRPreview';
 import { useQRStore } from '../../store/qrStore';
+import { useUserStore, selectIsMember } from '../../store/userStore';
 import { GenerateOptions } from '../../engine';
 import { saveCanvasToAlbum } from '../../services/export';
 import { addHistory } from '../../services/history';
+import { track } from '../../services/analytics';
+import { WATERMARK_TEXT } from '../../config/features';
 import './result.scss';
 
 export default function Result() {
   const s = useQRStore();
+  const isMember = useUserStore(selectIsMember);
   const canvasRef = useRef<{ canvas: any; pixelSize: number } | null>(null);
 
   const options = useMemo<GenerateOptions>(
@@ -32,6 +36,11 @@ export default function Result() {
     addHistory(s.snapshot());
   });
 
+  useShareAppMessage(() => ({
+    title: '我做了个好看的二维码',
+    path: '/pages/index/index',
+  }));
+
   const onSave = async () => {
     if (!canvasRef.current) {
       Taro.showToast({ title: '还在生成，请稍候', icon: 'none' });
@@ -41,6 +50,7 @@ export default function Result() {
       Taro.showLoading({ title: '保存中' });
       await saveCanvasToAlbum(canvasRef.current.canvas, canvasRef.current.pixelSize);
       Taro.hideLoading();
+      track('save_album', { isMember });
       Taro.showToast({ title: '已保存到相册', icon: 'success' });
     } catch (e: any) {
       Taro.hideLoading();
@@ -56,12 +66,25 @@ export default function Result() {
           options={options}
           size={300}
           canvasId="qrcanvas-result"
+          watermark={isMember ? undefined : WATERMARK_TEXT}
           onReady={(canvas, pixelSize) => {
             canvasRef.current = { canvas, pixelSize };
           }}
         />
         <Text className="content-preview">{s.text}</Text>
       </View>
+
+      {!isMember && (
+        <View
+          className="upsell"
+          onClick={() => {
+            track('remove_watermark_tap');
+            Taro.navigateTo({ url: '/pages/mine/mine' });
+          }}
+        >
+          <Text>开通会员去除水印，解锁全部风格 ›</Text>
+        </View>
+      )}
 
       <View className="actions">
         <Button className="btn primary" onClick={onSave}>

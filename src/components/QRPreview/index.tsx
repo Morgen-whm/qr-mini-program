@@ -15,6 +15,8 @@ interface Props {
   size?: number;
   /** 画布 id，一页多个预览时需保证唯一 */
   canvasId?: string;
+  /** 底部水印文字（免费版传入，会员不传） */
+  watermark?: string;
   /** 绘制完成回调，返回 canvas 节点与物理像素尺寸(用于导出) */
   onReady?: (canvas: any, pixelSize: number) => void;
 }
@@ -24,6 +26,7 @@ export default function QRPreview({
   options,
   size = 260,
   canvasId = 'qrcanvas',
+  watermark,
   onReady,
 }: Props) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -43,7 +46,7 @@ export default function QRPreview({
         canvas.height = pixelSize;
         try {
           const scene = generate(text, options);
-          renderCanvas2D(scene, ctx, pixelSize);
+          renderCanvas2D(scene, ctx, pixelSize, { watermark });
           onReady && onReady(canvas, pixelSize);
         } catch {
           // 内容为空等异常忽略，等待下次有效输入
@@ -59,7 +62,7 @@ export default function QRPreview({
       if (timer.current) clearTimeout(timer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, JSON.stringify(options), size]);
+  }, [text, JSON.stringify(options), size, watermark]);
 
   return (
     <Canvas

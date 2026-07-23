@@ -10,6 +10,7 @@ import { mulberry32, clamp } from '../utils/rng';
 export const randRectStyle: StyleRenderer = {
   id: 'randRect',
   name: '随机块',
+  premium: true,
   defaultParams: {
     /** 随机种子，改变它得到不同排布 */
     seed: 1,

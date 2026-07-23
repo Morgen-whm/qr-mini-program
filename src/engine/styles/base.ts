@@ -25,6 +25,8 @@ export interface StyleRenderer {
   id: string;
   /** 展示名 */
   name: string;
+  /** 是否为会员专享风格（免费用户不可用） */
+  premium?: boolean;
   /** 默认参数 */
   defaultParams: Record<string, any>;
   /** 可调参数的声明，供 UI 自动生成参数面板 */

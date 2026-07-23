@@ -11,6 +11,9 @@ import { DrawScene } from '../engine/model/drawCommand';
 export interface Canvas2DLike {
   fillStyle: string | CanvasGradient | CanvasPattern;
   globalAlpha: number;
+  font: string;
+  textAlign: CanvasTextAlign;
+  textBaseline: CanvasTextBaseline;
   fillRect(x: number, y: number, w: number, h: number): void;
   clearRect(x: number, y: number, w: number, h: number): void;
   beginPath(): void;
@@ -20,6 +23,13 @@ export interface Canvas2DLike {
   arc(cx: number, cy: number, r: number, start: number, end: number, ccw?: boolean): void;
   arcTo(x1: number, y1: number, x2: number, y2: number, r: number): void;
   fill(): void;
+  fillText(text: string, x: number, y: number): void;
+}
+
+/** 渲染附加项：水印等（免费版加、会员去） */
+export interface RenderExtras {
+  /** 底部水印文字，不传则不加 */
+  watermark?: string;
 }
 
 export type { DrawScene };

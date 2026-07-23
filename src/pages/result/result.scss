@@ -18,8 +18,18 @@
     }
   }
 
+  .upsell {
+    margin-top: 28px;
+    text-align: center;
+    color: #b8860b;
+    background: #fff8e6;
+    border-radius: 14px;
+    padding: 20px;
+    font-size: 26px;
+  }
+
   .actions {
-    margin-top: 48px;
+    margin-top: 32px;
     display: flex;
     flex-direction: column;
     gap: 24px;

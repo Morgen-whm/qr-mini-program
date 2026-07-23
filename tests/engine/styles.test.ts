@@ -45,4 +45,18 @@ describe('styles & generate', () => {
     expect(svg).toContain('#1a73e8');
     expect(svg).toContain('viewBox="0 0 ' + scene.logicalSize + ' ' + scene.logicalSize + '"');
   });
+
+  it('水印：传 watermark 时 SVG 含 text，不传则无', () => {
+    const scene = generate('https://example.com', { styleId: 'normal' });
+    expect(renderSVG(scene, 480, { watermark: 'qrbtf.demo' })).toContain('<text');
+    expect(renderSVG(scene, 480, { watermark: 'qrbtf.demo' })).toContain('qrbtf.demo');
+    expect(renderSVG(scene, 480)).not.toContain('<text');
+  });
+
+  it('randRect 标记为会员专享(premium)，normal/round 为免费', () => {
+    const byId = Object.fromEntries(listStyles().map((s) => [s.id, s]));
+    expect(byId.randRect.premium).toBe(true);
+    expect(!!byId.normal.premium).toBe(false);
+    expect(!!byId.round.premium).toBe(false);
+  });
 });

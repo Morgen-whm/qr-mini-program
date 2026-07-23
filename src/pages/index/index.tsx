@@ -2,20 +2,39 @@
  * 生成页：输入内容 → 选风格 → 调参/选色 → 实时预览 → 去结果页导出。
  */
 import { View, Text, Textarea, Button } from '@tarojs/components';
-import Taro from '@tarojs/taro';
+import Taro, { useDidShow } from '@tarojs/taro';
 import { useMemo } from 'react';
 import QRPreview from '../../components/QRPreview';
 import StylePicker from '../../components/StylePicker';
 import ParamPanel from '../../components/ParamPanel';
 import ColorPicker from '../../components/ColorPicker';
 import { useQRStore } from '../../store/qrStore';
+import { useUserStore, selectIsMember } from '../../store/userStore';
 import { ErrorCorrectLevel, GenerateOptions } from '../../engine';
+import { track } from '../../services/analytics';
 import './index.scss';
 
 const LEVELS: ErrorCorrectLevel[] = ['L', 'M', 'Q', 'H'];
 
 export default function Index() {
   const s = useQRStore();
+  const isMember = useUserStore(selectIsMember);
+  const refreshUser = useUserStore((st) => st.refresh);
+
+  // 从会员页返回时刷新会员态
+  useDidShow(() => refreshUser());
+
+  const onLockedStyle = () => {
+    track('premium_style_locked_tap');
+    Taro.showModal({
+      title: '会员专享风格',
+      content: '开通会员即可解锁全部风格并去除水印',
+      confirmText: '去开通',
+      success: (r) => {
+        if (r.confirm) Taro.navigateTo({ url: '/pages/mine/mine' });
+      },
+    });
+  };
 
   const options = useMemo<GenerateOptions>(
     () => ({
@@ -39,8 +58,21 @@ export default function Index() {
 
   return (
     <View className="page">
+      <View
+        className="member-entry"
+        onClick={() => Taro.navigateTo({ url: '/pages/mine/mine' })}
+      >
+        <Text>{isMember ? '👑 会员已开通' : '开通会员 · 解锁全部风格 · 去水印'}</Text>
+        <Text className="arrow">›</Text>
+      </View>
+
       <View className="preview-wrap">
-        <QRPreview text={s.text || ' '} options={options} size={240} />
+        <QRPreview
+          text={s.text || ' '}
+          options={options}
+          size={240}
+          watermark={isMember ? undefined : 'qrbtf 小程序生成'}
+        />
       </View>
 
       <View className="card">
@@ -57,7 +89,12 @@ export default function Index() {
 
       <View className="card">
         <Text className="card-title">风格</Text>
-        <StylePicker value={s.styleId} onChange={s.setStyle} />
+        <StylePicker
+          value={s.styleId}
+          onChange={s.setStyle}
+          isMember={isMember}
+          onLocked={onLockedStyle}
+        />
         <ParamPanel styleId={s.styleId} params={s.params} onChange={s.setParam} />
       </View>
 
