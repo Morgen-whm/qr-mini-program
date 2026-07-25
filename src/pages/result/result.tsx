@@ -2,7 +2,7 @@
  * 结果页：大图预览 + 保存相册 + 分享。进入时把当前配置写入历史。
  */
 import { View, Text, Button } from '@tarojs/components';
-import Taro, { useLoad, useShareAppMessage } from '@tarojs/taro';
+import Taro, { useLoad, useDidShow, useShareAppMessage } from '@tarojs/taro';
 import { useMemo, useRef } from 'react';
 import QRPreview from '../../components/QRPreview';
 import { useQRStore } from '../../store/qrStore';
@@ -17,7 +17,13 @@ import './result.scss';
 export default function Result() {
   const s = useQRStore();
   const isMember = useUserStore(selectIsMember);
+  const verify = useUserStore((st) => st.verify);
   const canvasRef = useRef<{ canvas: any; pixelSize: number } | null>(null);
+
+  // 导出前确认会员状态，避免用缓存/过期结果决定是否加水印
+  useDidShow(() => {
+    void verify();
+  });
 
   const options = useMemo<GenerateOptions>(
     () => ({

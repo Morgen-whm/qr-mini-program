@@ -1,0 +1,9 @@
+{
+  "name": "membership",
+  "version": "1.0.0",
+  "description": "会员状态云函数（权威来源）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

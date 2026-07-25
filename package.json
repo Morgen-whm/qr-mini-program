@@ -8,6 +8,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.engine.json",
     "typecheck:app": "tsc --noEmit -p tsconfig.json",
+    "sync:cloud-rules": "node -e \"require('fs').copyFileSync('cloud/functions/membership/rules.js','cloud/functions/pay/rules.js')\"",
     "verify": "npm run typecheck && npm run typecheck:app && npm test && npm run build:weapp",
     "dev:weapp": "taro build --type weapp --watch",
     "build:weapp": "taro build --type weapp",

@@ -1,100 +1,114 @@
 /**
- * 支付云函数（微信云开发）。
+ * 支付云函数：只负责「下单」与「接收支付结果」，不自行判定会员。
+ * 支付成功后调用 membership 云函数开通，保证会员规则只有一处实现。
  *
  * 动作：
  *  - unifiedOrder：按套餐下单，返回 wx.requestPayment 所需参数
- *  - notify      ：微信支付结果回调（校验后给用户开通会员）
- *  - queryMembership：回查当前用户会员状态
+ *  - （微信回调）：支付结果通知，校验成功后开通会员
  *
- * ⚠️ 需要先具备：
- *  1. 微信支付「商户号 mchid」并与本小程序 appid 绑定
- *  2. 在云开发环境变量里配置：WX_MCHID、WX_PAY_KEY(APIv3密钥) 等
- *  3. 使用云开发「云支付」能力（cloud.cloudPay.unifiedOrder）或自建下单
- *
- * 下面用云开发内置 cloudPay 作为示例（最省事，无需自管证书）。
+ * ⚠️ 部署前置条件见 cloud/README.md：
+ *  1. 微信支付商户号(mchid)并与本小程序 appid 绑定
+ *  2. 云开发环境变量 WX_MCHID
+ *  3. 数据库集合 orders / members
  */
 const cloud = require('wx-server-sdk');
+const { getPlan } = require('./rules');
+
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
 
-// 与前端 config/features.ts 的 PLANS 保持一致（价格单位：分）
-const PLANS = {
-  month: { price: 990, days: 30 },
-  year: { price: 6800, days: 365 },
-  forever: { price: 12800, days: 36500 },
-};
-
 exports.main = async (event) => {
-  const { OPENID } = cloud.getWXContext();
+  const ctx = cloud.getWXContext();
+
+  // 微信支付回调不带我们自定义的 action，用 resultCode/outTradeNo 识别
+  if (!event.action && (event.resultCode || event.returnCode)) {
+    return handleNotify(event);
+  }
+
   switch (event.action) {
     case 'unifiedOrder':
-      return unifiedOrder(OPENID, event.planId);
-    case 'notify':
-      return handleNotify(event);
-    case 'queryMembership':
-      return { membership: await getMembership(OPENID) };
+      return unifiedOrder(ctx.OPENID, event.planId);
     default:
-      return { error: 'unknown action' };
+      return { ok: false, error: 'unknown_action' };
   }
 };
 
 async function unifiedOrder(openid, planId) {
-  const plan = PLANS[planId];
-  if (!plan) return { error: 'invalid plan' };
+  if (!openid) return { ok: false, error: 'no_openid' };
+
+  // 价格只认服务端的套餐表，绝不使用客户端传来的金额
+  const plan = getPlan(planId);
+  if (!plan) return { ok: false, error: 'invalid_plan' };
 
   const outTradeNo = `qr_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
-
-  // 记录订单（待支付）
   await db.collection('orders').add({
-    data: { outTradeNo, openid, planId, fee: plan.price, status: 'pending', createdAt: Date.now() },
+    data: {
+      outTradeNo,
+      openid,
+      planId,
+      fee: plan.price,
+      status: 'pending',
+      createdAt: Date.now(),
+    },
   });
 
-  // 云开发云支付统一下单（回调走本函数的 notify 分支）
   const res = await cloud.cloudPay.unifiedOrder({
     body: `二维码美化-${planId}`,
     outTradeNo,
     spbillCreateIp: '127.0.0.1',
-    subMchId: process.env.WX_MCHID, // TODO: 配置商户号
+    subMchId: process.env.WX_MCHID,
     totalFee: plan.price,
     envId: cloud.DYNAMIC_CURRENT_ENV,
-    functionName: 'pay', // 回调调用本函数
+    functionName: 'pay', // 支付结果回调本函数
     tradeType: 'JSAPI',
     openid,
   });
 
-  // res.payment 即前端 requestPayment 所需参数
-  return { orderId: outTradeNo, payment: res.payment };
+  return { ok: true, orderId: outTradeNo, payment: res.payment };
 }
 
-/** 支付结果回调：校验成功后为用户开通/续费会员 */
+/**
+ * 支付结果回调。
+ * 必须返回 { errcode: 0 } 微信才认为处理成功，否则会重复投递。
+ */
 async function handleNotify(event) {
   const { outTradeNo, resultCode } = event;
-  if (resultCode !== 'SUCCESS') return { errcode: 0 };
-
-  const order = (await db.collection('orders').where({ outTradeNo }).get()).data[0];
-  if (!order || order.status === 'paid') return { errcode: 0 };
-
-  const plan = PLANS[order.planId];
-  await grantMembership(order.openid, order.planId, plan.days);
-  await db.collection('orders').doc(order._id).update({ data: { status: 'paid', paidAt: Date.now() } });
-
-  // 必须返回该结构，微信才认为回调处理成功
-  return { errcode: 0, errmsg: 'OK' };
-}
-
-async function getMembership(openid) {
-  const r = await db.collection('members').where({ openid }).get();
-  return r.data[0] || { openid, plan: null, expireAt: 0 };
-}
-
-async function grantMembership(openid, planId, days) {
-  const cur = await getMembership(openid);
-  const base = Math.max(Date.now(), cur.expireAt > Date.now() ? cur.expireAt : 0);
-  const expireAt = base + days * 24 * 3600 * 1000;
-  if (cur._id) {
-    await db.collection('members').doc(cur._id).update({ data: { plan: planId, expireAt } });
-  } else {
-    await db.collection('members').add({ data: { openid, plan: planId, expireAt } });
+  if (resultCode !== 'SUCCESS') {
+    return { errcode: 0, errmsg: 'ignored' };
   }
-  return { openid, plan: planId, expireAt };
+
+  const found = await db.collection('orders').where({ outTradeNo }).limit(1).get();
+  const order = found.data[0];
+  if (!order) {
+    console.error('[pay] 回调的订单不存在:', outTradeNo);
+    return { errcode: 0, errmsg: 'order not found' };
+  }
+  if (order.status === 'paid') {
+    // 重复回调，幂等返回
+    return { errcode: 0, errmsg: 'already paid' };
+  }
+
+  // 交给 membership 开通（会员规则的唯一实现处）。
+  // 这是云函数间调用，membership 会校验 SOURCE 以拒绝客户端直呼 grant。
+  const granted = await cloud.callFunction({
+    name: 'membership',
+    data: {
+      action: 'grant',
+      openid: order.openid,
+      planId: order.planId,
+      outTradeNo,
+    },
+  });
+
+  if (!granted.result || !granted.result.ok) {
+    console.error('[pay] 开通会员失败:', outTradeNo, granted.result);
+    // 不标记为 paid，让微信重试回调
+    return { errcode: -1, errmsg: 'grant failed' };
+  }
+
+  await db.collection('orders').doc(order._id).update({
+    data: { status: 'paid', paidAt: Date.now() },
+  });
+
+  return { errcode: 0, errmsg: 'OK' };
 }

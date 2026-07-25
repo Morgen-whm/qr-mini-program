@@ -20,10 +20,12 @@ const LEVELS: ErrorCorrectLevel[] = ['L', 'M', 'Q', 'H'];
 export default function Index() {
   const s = useQRStore();
   const isMember = useUserStore(selectIsMember);
-  const refreshUser = useUserStore((st) => st.refresh);
+  const verify = useUserStore((st) => st.verify);
 
-  // 从会员页返回时刷新会员态
-  useDidShow(() => refreshUser());
+  // 每次进入页面向服务端校验会员状态（内部有 TTL，不会每次都发请求）
+  useDidShow(() => {
+    void verify();
+  });
 
   const onLockedStyle = () => {
     track('premium_style_locked_tap');

@@ -27,7 +27,13 @@ src/
 ├── services/               # export / history / membership / payment / analytics
 ├── components/             # QRPreview / StylePicker / ParamPanel / ColorPicker
 └── pages/                  # index / result / history / mine（会员）/ notices（声明）
-cloud/functions/pay/        # 微信支付云函数（详见 cloud/README.md）
+cloud/functions/
+├── membership/             # 会员状态权威（rules.js 为业务规则唯一实现）
+└── pay/                    # 下单 + 支付回调（开通委托给 membership）
+tests/
+├── engine/                 # 编码器/风格/渲染
+├── cloud/                  # 会员规则 + 两份 rules.js 一致性
+└── client/                 # 权益判定（含篡改缓存无法解锁的用例）
 ```
 
 ## 快速使用
@@ -67,7 +73,7 @@ npm run verify        # 一条命令跑全量：引擎类型 + 应用类型 + �
 ```bash
 npm run typecheck     # 引擎/渲染层类型检查（tsconfig.engine.json）
 npm run typecheck:app # Taro 应用层类型检查（页面/组件/服务）
-npm test              # 单元测试（vitest）18 项
+npm test              # 单元测试（vitest）44 项：引擎 + 会员规则 + 权益判定
 npm run build:weapp   # 编译小程序到 dist/
 npm run dev:weapp     # watch 模式
 ```
@@ -93,12 +99,31 @@ npm run dev:weapp
 - **根 package.json 不能加 `"type": "module"`**：Taro 工具链（`babel.config.js` 等）按
   CommonJS 加载，加了会导致构建失败。
 
+## 会员与支付的安全模型
+
+会员状态以**服务端（云函数）为唯一权威**，客户端缓存只用于离线展示，
+篡改缓存无法解锁权益（有测试覆盖）。要点：
+
+- `openid` 取自微信运行时注入的 `cloud.getWXContext()`，不接受客户端传入的身份
+- 是否会员由服务端用**服务端时间**算好后下发，客户端不自己比较到期时间
+  （否则改设备时间即可延长会员）
+- 开通会员的 `grant` 只允许云函数间调用，拒绝客户端直呼
+- 下单金额只认服务端套餐表；开通按订单号幂等
+- 客户端**失败关闭**：校验失败按非会员处理，但 UI 区分「非会员」与「校验失败」，
+  不会把付费用户当白嫖用户
+
+详见 [`cloud/README.md`](cloud/README.md)（含部署步骤与数据库权限要求）。
+
 ## 已知限制（商用前需处理）
 
-- **会员校验目前在客户端**：`services/membership` 读本地 Storage，用户可篡改。
-  正式商用必须以服务端（云函数）校验为准，客户端只做展示与快速判定。
 - **演示支付默认开启**：`src/config/features.ts` 的 `FEATURES.mockPay = true` 会跳过真实
-  支付直接开通。上线前置为 `false`，并填 `CLOUD_ENV`、部署 `cloud/functions/pay`。
+  支付、本地模拟开通。上线前置为 `false`，填 `CLOUD_ENV`，
+  并部署 `membership` / `pay` 两个云函数。
+- **数据库权限必须收紧**：`members` / `orders` 集合要设为「仅管理端可读写」，
+  否则用户能直接改自己的会员记录，服务端校验形同虚设。
+- **权益在客户端渲染**：去水印/高级风格最终由客户端绘制。服务端校验封堵了
+  「改本地存储白拿会员」这类现实攻击，但无法防止有人重打包客户端——
+  对小程序而言代码由微信分发签名，这一风险很低，不必过度设计。
 - **历史页每条记录一个 Canvas**：条数多时（上限 50）在低端机上可能有性能压力，
   后续可改为懒渲染或缓存缩略图。
 - **透明背景**：定位点内环靠背景色覆盖实现，背景透明时会自动回退为白色（否则扫不出）。
