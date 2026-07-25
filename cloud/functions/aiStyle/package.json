@@ -1,0 +1,9 @@
+{
+  "name": "aiStyle",
+  "version": "1.0.0",
+  "description": "AI 风格代理云函数（骨架，需接入自有图像生成服务）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

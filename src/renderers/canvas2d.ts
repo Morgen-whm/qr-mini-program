@@ -11,11 +11,20 @@
  *     canvas.width = css * dpr;        // 物理像素，保证高清
  *     canvas.height = css * dpr;
  *     const scene = generate('https://example.com', { styleId: 'round' });
- *     renderCanvas2D(scene, ctx, css * dpr);
+ *     await renderCanvas2D(scene, { ctx, canvas }, css * dpr);
  *   });
+ *
+ * 注意：绘制 Logo（image 指令）需要异步加载图片，因此本函数返回 Promise，
+ * 调用方必须 await，否则可能在图片画上去之前就导出图片。
  */
 import { DrawScene } from '../engine/model/drawCommand';
-import { Canvas2DLike, RenderExtras, WATERMARK_STRIP_RATIO } from './types';
+import {
+  Canvas2DLike,
+  Canvas2DTarget,
+  CanvasNodeLike,
+  RenderExtras,
+  WATERMARK_STRIP_RATIO,
+} from './types';
 
 /** 画一个圆角矩形路径（不 fill，调用方负责 fill） */
 function roundRectPath(
@@ -45,15 +54,51 @@ function roundRectPath(
 }
 
 /**
+ * 加载图片（Logo）。失败不抛错——Logo 画不出来也不该让整张二维码渲染失败。
+ * @returns 图片对象；加载失败返回 null
+ */
+function loadImage(canvas: CanvasNodeLike, src: string, timeoutMs = 8000): Promise<any> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (v: any) => {
+      if (settled) return;
+      settled = true;
+      resolve(v);
+    };
+
+    const img = canvas.createImage();
+    img.onload = () => done(img);
+    img.onerror = () => done(null);
+    // 兜底：某些环境下坏图既不触发 onload 也不触发 onerror
+    setTimeout(() => done(null), timeoutMs);
+    img.src = src;
+  });
+}
+
+/**
  * 把场景渲染到 Canvas 2D 上下文。
+ *
+ * @param target    { ctx, canvas }；含 image 指令（Logo）时必须提供 canvas
  * @param pixelSize 画布物理边长（px）。含 dpr 时传 css*dpr。
  */
-export function renderCanvas2D(
+export async function renderCanvas2D(
   scene: DrawScene,
-  ctx: Canvas2DLike,
+  target: Canvas2DTarget,
   pixelSize: number,
   extras: RenderExtras = {},
-): void {
+): Promise<void> {
+  const { ctx, canvas } = target;
+
+  // 图片需异步加载，先并行取回，再按指令顺序一次性绘制，
+  // 保证绘制顺序（Logo 必须盖在数据点之上）不被异步打乱。
+  const imageCmds = scene.commands.filter((c) => c.kind === 'image');
+  const images = new Map<string, any>();
+  if (imageCmds.length > 0 && canvas) {
+    const srcs = Array.from(new Set(imageCmds.map((c) => (c as any).src as string)));
+    const loaded = await Promise.all(srcs.map((src) => loadImage(canvas, src)));
+    srcs.forEach((src, i) => images.set(src, loaded[i]));
+  }
+
   // 有水印时在底部预留独立条带，二维码缩放进剩余区域，
   // 保证安静区(margin)不被文字侵占——否则会影响识别率。
   const strip = extras.watermark ? pixelSize * WATERMARK_STRIP_RATIO : 0;
@@ -82,9 +127,16 @@ export function renderCanvas2D(
         ctx.fill();
         break;
       }
+      case 'image': {
+        const img = images.get(cmd.src);
+        // 加载失败则跳过：宁可没有 Logo，也不要整张图渲染失败
+        if (img) {
+          ctx.drawImage(img, cmd.x * s, cmd.y * s, cmd.w * s, cmd.h * s);
+        }
+        break;
+      }
       case 'path':
-      case 'image':
-        // M1 的三种风格不产生 path/image 指令；后续风格接入时在此补充。
+        // 现有风格不产生 path 指令；后续风格接入时在此补充。
         break;
     }
   }

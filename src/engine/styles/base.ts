@@ -17,6 +17,11 @@ export interface StyleContext {
   background: string;
   /** 该风格的参数（已与 defaultParams 合并） */
   params: Record<string, any>;
+  /**
+   * 需要跳过、不绘制的模块（矩阵坐标）。
+   * 目前用于中心 Logo 挖空——Logo 压住的点不画，观感更干净。
+   */
+  skip?: (r: number, c: number) => boolean;
 }
 
 /** 一种风格 */
@@ -41,18 +46,64 @@ export function isPositionEye(t: QRPointType): boolean {
 }
 
 /**
- * 遍历所有「非定位点」的黑点，回调里拿到的是矩阵坐标 (r,c)。
- * 定位点统一交给 buildEyes 单独绘制，保证扫描稳定。
+ * 该坐标是否为「需要按数据点绘制」的黑点。
+ * 排除定位点（交给 buildEyes 单独画）与被 skip 命中的点（如 Logo 区域）。
+ */
+export function isDataModule(ctx: StyleContext, r: number, c: number): boolean {
+  const { matrix, skip } = ctx;
+  if (r < 0 || c < 0 || r >= matrix.size || c >= matrix.size) return false;
+  if (isPositionEye(matrix.typeTable[r][c])) return false;
+  if (!matrix.modules[r][c]) return false;
+  if (skip && skip(r, c)) return false;
+  return true;
+}
+
+/**
+ * 遍历所有需要绘制的数据点，回调里拿到的是矩阵坐标 (r,c)。
  */
 export function forEachDataModule(
-  matrix: QRMatrix,
+  ctx: StyleContext,
   cb: (r: number, c: number) => void,
 ): void {
-  for (let r = 0; r < matrix.size; r++) {
-    for (let c = 0; c < matrix.size; c++) {
-      if (isPositionEye(matrix.typeTable[r][c])) continue;
-      if (!matrix.modules[r][c]) continue;
+  for (let r = 0; r < ctx.matrix.size; r++) {
+    for (let c = 0; c < ctx.matrix.size; c++) {
+      if (!isDataModule(ctx, r, c)) continue;
       cb(r, c);
     }
   }
+}
+
+/** 一段连续的黑点游程 */
+export interface Run {
+  /** 起始行/列（沿扫描方向的固定坐标） */
+  fixed: number;
+  /** 游程起点（沿扫描方向的可变坐标） */
+  start: number;
+  /** 连续长度（≥1） */
+  length: number;
+}
+
+/**
+ * 提取连续黑点游程，用于「线条」类风格把相邻点合并成一整条。
+ * @param direction 'h' 按行扫描（横向线条），'v' 按列扫描（纵向线条）
+ */
+export function collectRuns(ctx: StyleContext, direction: 'h' | 'v'): Run[] {
+  const n = ctx.matrix.size;
+  const runs: Run[] = [];
+
+  for (let fixed = 0; fixed < n; fixed++) {
+    let start = -1;
+    for (let i = 0; i <= n; i++) {
+      const r = direction === 'h' ? fixed : i;
+      const c = direction === 'h' ? i : fixed;
+      const on = i < n && isDataModule(ctx, r, c);
+
+      if (on && start < 0) start = i;
+      else if (!on && start >= 0) {
+        runs.push({ fixed, start, length: i - start });
+        start = -1;
+      }
+    }
+  }
+  return runs;
 }

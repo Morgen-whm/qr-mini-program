@@ -2,7 +2,7 @@
  * 参数面板：按当前风格的 paramsSchema 自动渲染控件。
  * 新增风格只要在风格里声明 schema，这里无需改动。
  */
-import { View, Text, Slider, Button } from '@tarojs/components';
+import { View, Text, Slider, Button, Switch } from '@tarojs/components';
 import { getStyle, ParamControl } from '../../engine';
 import './index.scss';
 
@@ -41,6 +41,38 @@ export default function ParamPanel({ styleId, params, onChange }: Props) {
                 onChanging={(e) => onChange(ctrl.key, e.detail.value)}
                 onChange={(e) => onChange(ctrl.key, e.detail.value)}
               />
+            </View>
+          );
+        }
+        if (ctrl.type === 'select') {
+          const v = valueOf(ctrl.key);
+          return (
+            <View className="param-row" key={ctrl.key}>
+              <View className="param-label">
+                <Text>{ctrl.label}</Text>
+              </View>
+              <View className="param-options">
+                {ctrl.options.map((opt) => (
+                  <View
+                    key={String(opt.value)}
+                    className={`param-option ${v === opt.value ? 'active' : ''}`}
+                    onClick={() => onChange(ctrl.key, opt.value)}
+                  >
+                    <Text>{opt.label}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          );
+        }
+        if (ctrl.type === 'switch') {
+          const v = !!valueOf(ctrl.key);
+          return (
+            <View className="param-row" key={ctrl.key}>
+              <View className="param-label">
+                <Text>{ctrl.label}</Text>
+                <Switch checked={v} onChange={(e) => onChange(ctrl.key, e.detail.value)} />
+              </View>
             </View>
           );
         }

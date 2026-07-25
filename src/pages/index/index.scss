@@ -67,7 +67,19 @@
         background: var(--brand, #1a73e8);
         color: #fff;
       }
+
+      &.disabled:not(.active) {
+        opacity: 0.45;
+      }
     }
+  }
+
+  .level-hint {
+    display: block;
+    margin-top: 16px;
+    font-size: 22px;
+    color: #8a9099;
+    line-height: 1.5;
   }
 
   .footer {

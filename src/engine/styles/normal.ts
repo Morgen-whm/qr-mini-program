@@ -25,13 +25,13 @@ export const normalStyle: StyleRenderer = {
     { key: 'eyeRadius', type: 'range', label: '定位点圆角', min: 0, max: 0.5, step: 0.05 },
   ],
   build(ctx) {
-    const { matrix, margin, foreground, params } = ctx;
+    const { margin, foreground, params } = ctx;
     const size = clamp(params.size ?? 1, 0.3, 1);
     const radius = clamp(params.radius ?? 0, 0, 0.5);
     const off = (1 - size) / 2;
 
     const cmds: DrawCommand[] = [];
-    forEachDataModule(matrix, (r, c) => {
+    forEachDataModule(ctx, (r, c) => {
       cmds.push({
         kind: 'rect',
         x: margin + c + off,

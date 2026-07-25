@@ -8,7 +8,8 @@ import QRPreview from '../../components/QRPreview';
 import StylePicker from '../../components/StylePicker';
 import ParamPanel from '../../components/ParamPanel';
 import ColorPicker from '../../components/ColorPicker';
-import { useQRStore } from '../../store/qrStore';
+import LogoUploader from '../../components/LogoUploader';
+import { useQRStore, toGenerateOptions } from '../../store/qrStore';
 import { useUserStore, selectIsMember } from '../../store/userStore';
 import { ErrorCorrectLevel, GenerateOptions } from '../../engine';
 import { track } from '../../services/analytics';
@@ -40,16 +41,22 @@ export default function Index() {
   };
 
   const options = useMemo<GenerateOptions>(
-    () => ({
-      styleId: s.styleId,
-      level: s.level,
-      foreground: s.foreground,
-      background: s.background,
-      margin: s.margin,
-      params: s.params,
-    }),
-    [s.styleId, s.level, s.foreground, s.background, s.margin, s.params],
+    () => toGenerateOptions(s.snapshot()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      s.styleId,
+      s.level,
+      s.foreground,
+      s.background,
+      s.margin,
+      s.params,
+      s.logoSrc,
+      s.logoScale,
+    ],
   );
+
+  // 有 Logo 时纠错等级由引擎强制为 H，UI 上锁定并说明原因
+  const levelLocked = !!s.logoSrc;
 
   const goResult = () => {
     if (!s.text.trim()) {
@@ -102,6 +109,20 @@ export default function Index() {
       </View>
 
       <View className="card">
+        <Text className="card-title">中心 Logo</Text>
+        <LogoUploader
+          src={s.logoSrc}
+          scale={s.logoScale}
+          onPick={(src) => {
+            s.setLogo(src);
+            track('logo_add');
+          }}
+          onScale={s.setLogoScale}
+          onRemove={() => s.setLogo(null)}
+        />
+      </View>
+
+      <View className="card">
         <Text className="card-title">前景色</Text>
         <ColorPicker value={s.foreground} onChange={s.setForeground} />
         <Text className="card-title mt">背景色</Text>
@@ -109,18 +130,32 @@ export default function Index() {
       </View>
 
       <View className="card">
-        <Text className="card-title">纠错等级（带 Logo 建议 H）</Text>
+        <Text className="card-title">纠错等级</Text>
         <View className="level-row">
-          {LEVELS.map((lv) => (
-            <View
-              key={lv}
-              className={`level-chip ${s.level === lv ? 'active' : ''}`}
-              onClick={() => s.setLevel(lv)}
-            >
-              <Text>{lv}</Text>
-            </View>
-          ))}
+          {LEVELS.map((lv) => {
+            const active = levelLocked ? lv === 'H' : s.level === lv;
+            return (
+              <View
+                key={lv}
+                className={`level-chip ${active ? 'active' : ''} ${levelLocked ? 'disabled' : ''}`}
+                onClick={() => {
+                  if (levelLocked) {
+                    Taro.showToast({ title: '有 Logo 时需固定为 H', icon: 'none' });
+                    return;
+                  }
+                  s.setLevel(lv);
+                }}
+              >
+                <Text>{lv}</Text>
+              </View>
+            );
+          })}
         </View>
+        <Text className="level-hint">
+          {levelLocked
+            ? '已添加 Logo，等级固定为 H（30% 冗余）以保证可扫描'
+            : '等级越高越抗遮挡与磨损，但可容纳的内容更少'}
+        </Text>
       </View>
 
       <View className="footer">

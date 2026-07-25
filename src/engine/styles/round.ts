@@ -20,11 +20,11 @@ export const roundStyle: StyleRenderer = {
     { key: 'eyeRadius', type: 'range', label: '定位点圆角', min: 0, max: 0.5, step: 0.05 },
   ],
   build(ctx) {
-    const { matrix, margin, foreground, params } = ctx;
+    const { margin, foreground, params } = ctx;
     const scale = clamp(params.dotScale ?? 1, 0.3, 1);
 
     const cmds: DrawCommand[] = [];
-    forEachDataModule(matrix, (r, c) => {
+    forEachDataModule(ctx, (r, c) => {
       cmds.push({
         kind: 'circle',
         cx: margin + c + 0.5,

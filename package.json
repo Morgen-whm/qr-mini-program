@@ -12,8 +12,8 @@
     "verify": "npm run typecheck && npm run typecheck:app && npm test && npm run build:weapp",
     "dev:weapp": "taro build --type weapp --watch",
     "build:weapp": "taro build --type weapp",
-    "dev:h5": "taro build --type h5 --watch",
-    "build:h5": "taro build --type h5"
+    "build:alipay": "taro build --type alipay",
+    "build:tt": "taro build --type tt"
   },
   "dependencies": {
     "@babel/runtime": "^7.24.0",

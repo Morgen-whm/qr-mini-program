@@ -18,6 +18,62 @@
     }
   }
 
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 28px 24px;
+    margin-top: 28px;
+
+    .card-title {
+      display: block;
+      font-size: 28px;
+      font-weight: 600;
+      color: #1f2329;
+      margin-bottom: 20px;
+    }
+  }
+
+  .size-row {
+    display: flex;
+    gap: 16px;
+
+    .size-chip {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 18px 0;
+      border-radius: 14px;
+      background: #f0f2f5;
+      color: #4a5059;
+      font-size: 26px;
+
+      &.active {
+        background: var(--brand, #1a73e8);
+        color: #fff;
+      }
+
+      &.locked {
+        opacity: 0.75;
+      }
+
+      .lock {
+        font-size: 22px;
+      }
+    }
+  }
+
+  /* 离屏导出画布：移出可视区域，但仍保持渲染 */
+  .offscreen {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    width: 100px;
+    height: 100px;
+    overflow: hidden;
+  }
+
   .upsell {
     margin-top: 28px;
     text-align: center;

@@ -24,6 +24,26 @@ export interface Canvas2DLike {
   arcTo(x1: number, y1: number, x2: number, y2: number, r: number): void;
   fill(): void;
   fillText(text: string, x: number, y: number): void;
+  drawImage(image: any, x: number, y: number, w: number, h: number): void;
+  save(): void;
+  restore(): void;
+}
+
+/** 与小程序 Canvas 2D 节点兼容的最小子集（用于加载图片） */
+export interface CanvasNodeLike {
+  /** 小程序：canvas.createImage()；H5 可传 () => new Image() */
+  createImage(): {
+    onload: (() => void) | null;
+    onerror: ((e?: any) => void) | null;
+    src: string;
+  };
+}
+
+/** 渲染目标：上下文 + （绘制 Logo 时需要的）canvas 节点 */
+export interface Canvas2DTarget {
+  ctx: Canvas2DLike;
+  /** 有 image 指令（如 Logo）时必需，用于创建图片对象 */
+  canvas?: CanvasNodeLike;
 }
 
 /** 渲染附加项：水印等（免费版加、会员去） */

@@ -5,20 +5,14 @@ import { View, Text, Button, ScrollView } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import { useState } from 'react';
 import QRPreview from '../../components/QRPreview';
-import { useQRStore } from '../../store/qrStore';
+import { useQRStore, toGenerateOptions } from '../../store/qrStore';
 import { GenerateOptions } from '../../engine';
 import { HistoryItem, loadHistory, removeHistory, clearHistory } from '../../services/history';
 import './history.scss';
 
+/** 历史项 → 引擎参数。复用 store 的组装逻辑，避免漏掉 Logo 等新字段 */
 function toOptions(it: HistoryItem): GenerateOptions {
-  return {
-    styleId: it.styleId,
-    level: it.level,
-    foreground: it.foreground,
-    background: it.background,
-    margin: it.margin,
-    params: it.params,
-  };
+  return toGenerateOptions(it);
 }
 
 export default function History() {
@@ -28,15 +22,10 @@ export default function History() {
   useDidShow(() => setList(loadHistory()));
 
   const onPick = (it: HistoryItem) => {
-    loadCfg({
-      text: it.text,
-      styleId: it.styleId,
-      level: it.level,
-      foreground: it.foreground,
-      background: it.background,
-      margin: it.margin,
-      params: it.params,
-    });
+    // 直接展开整条记录：逐字段列举容易在新增配置项时漏掉（如 Logo）。
+    // id/createdAt 属于历史元数据，QRConfig 里没有这两个字段，不会被写入。
+    const { id: _id, createdAt: _createdAt, ...cfg } = it;
+    loadCfg(cfg);
     Taro.navigateBack();
   };
 

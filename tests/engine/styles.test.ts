@@ -3,9 +3,67 @@ import { generate, listStyles } from '../../src/engine';
 import { renderSVG } from '../../src/renderers/svg';
 
 describe('styles & generate', () => {
-  it('注册了 normal / round / randRect 三种风格', () => {
-    const ids = listStyles().map((s) => s.id).sort();
-    expect(ids).toEqual(['normal', 'randRect', 'round']);
+  it('注册了 5 种风格，且免费风格排在会员风格之前', () => {
+    const styles = listStyles();
+    expect(styles.map((s) => s.id)).toEqual([
+      'normal',
+      'round',
+      'line',
+      'randRect',
+      'dsj',
+    ]);
+    // 免费风格不能出现在任何会员风格之后，保证首屏可试用
+    const firstPremium = styles.findIndex((s) => s.premium);
+    expect(firstPremium).toBeGreaterThan(0);
+    expect(styles.slice(firstPremium).every((s) => s.premium)).toBe(true);
+  });
+
+  it('每种风格都声明了 paramsSchema，且 key 能在 defaultParams 里找到', () => {
+    for (const s of listStyles()) {
+      expect(Array.isArray(s.paramsSchema)).toBe(true);
+      expect(s.paramsSchema.length).toBeGreaterThan(0);
+      for (const ctrl of s.paramsSchema) {
+        expect(
+          Object.prototype.hasOwnProperty.call(s.defaultParams, ctrl.key),
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('每种风格都能正常出图，且都包含 3 个定位点', () => {
+    for (const s of listStyles()) {
+      const scene = generate('https://example.com/all-styles', { styleId: s.id });
+      expect(scene.commands.length).toBeGreaterThan(20);
+      const eyeCenters = scene.commands.filter(
+        (c) => c.kind === 'rect' && c.w === 3 && c.h === 3,
+      );
+      expect(eyeCenters.length).toBe(3);
+    }
+  });
+
+  it('line 风格把连续黑点合并成长条（指令数明显少于逐点绘制）', () => {
+    const text = 'https://example.com/line-style-run-merging-test';
+    const normal = generate(text, { styleId: 'normal' });
+    const line = generate(text, { styleId: 'line' });
+    expect(line.commands.length).toBeLessThan(normal.commands.length);
+    // 应存在长度 > 1 的合并线条
+    const merged = line.commands.filter((c) => c.kind === 'rect' && c.w > 1.5);
+    expect(merged.length).toBeGreaterThan(0);
+  });
+
+  it('line 风格横向与纵向产出不同', () => {
+    const text = 'https://example.com/direction';
+    const h = generate(text, { styleId: 'line', params: { direction: 'h' } });
+    const v = generate(text, { styleId: 'line', params: { direction: 'v' } });
+    expect(JSON.stringify(h.commands)).not.toBe(JSON.stringify(v.commands));
+  });
+
+  it('dsj 风格为相邻点生成连接桥（指令数多于纯节点）', () => {
+    const text = 'https://example.com/dsj-bridges';
+    const dsj = generate(text, { styleId: 'dsj' });
+    const normal = generate(text, { styleId: 'normal' });
+    // 节点 + 连接桥，总数应多于逐点绘制
+    expect(dsj.commands.length).toBeGreaterThan(normal.commands.length);
   });
 
   it('generate 返回合理的场景：logicalSize = 矩阵边长 + 2*margin', () => {

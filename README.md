@@ -9,15 +9,18 @@
 
 - **M1 · 核心引擎**（已完成）：文本 → 点阵 → 参数化风格 → 渲染，框架无关、可测试。
 - **M2 · Taro 小程序**（已完成）：生成页 / 结果页 / 历史页，实时预览、导出保存。
-- **M3 · 商业化**（已完成）：会员体系、微信支付（云函数）、免费版水印/会员去水印、
-  高级风格门控、开源声明页、埋点。
+- **M3 · 商业化**（已完成）：会员体系（服务端校验）、微信支付（云函数）、
+  免费版水印/会员去水印、高级风格门控、开源声明页、埋点。
+- **M4 · 增强**（已完成）：新增线条/电路风格（共 5 种）、中心 Logo、
+  会员高清导出（720/1440/2160）、多端编译（微信/支付宝/抖音）、AI 风格云函数骨架。
 
 ```
 src/
 ├── engine/                 # 纯逻辑核心（平台无关）
 │   ├── encoder/            # 文本 → QRMatrix（底层复用 MIT qrcode-generator）
 │   ├── model/              # DrawCommand 抽象绘制指令
-│   ├── styles/             # normal / round / randRect + 定位点绘制
+│   ├── styles/             # normal / round / line / randRect / dsj + 定位点绘制
+│   ├── logo.ts             # 中心 Logo 几何、挖空判定与可扫描性约束
 │   ├── params/             # 风格参数 schema（驱动 UI 参数面板）
 │   ├── utils/              # 确定性随机等工具
 │   └── index.ts            # 对外入口 generate()
@@ -25,13 +28,15 @@ src/
 ├── config/                 # features（套餐/开关）/ notices（开源声明文本）
 ├── store/                  # qrStore（二维码配置）/ userStore（会员）
 ├── services/               # export / history / membership / payment / analytics
-├── components/             # QRPreview / StylePicker / ParamPanel / ColorPicker
+├── components/             # QRPreview / StylePicker / ParamPanel / ColorPicker / LogoUploader
 └── pages/                  # index / result / history / mine（会员）/ notices（声明）
 cloud/functions/
 ├── membership/             # 会员状态权威（rules.js 为业务规则唯一实现）
-└── pay/                    # 下单 + 支付回调（开通委托给 membership）
+├── pay/                    # 下单 + 支付回调（开通委托给 membership）
+└── aiStyle/                # AI 风格代理骨架（未接模型，默认关闭）
 tests/
-├── engine/                 # 编码器/风格/渲染
+├── engine/                 # 编码器/风格/Logo
+├── renderers/              # Canvas 渲染器（假 ctx 验证缩放·水印·Logo 异步）
 ├── cloud/                  # 会员规则 + 两份 rules.js 一致性
 └── client/                 # 权益判定（含篡改缓存无法解锁的用例）
 ```
@@ -45,20 +50,21 @@ import { renderSVG } from './src/renderers/svg';
 
 // 1) 生成与平台无关的绘制场景
 const scene = generate('https://example.com', {
-  styleId: 'round',        // normal | round | randRect
-  level: 'M',              // 带 Logo 建议 'H'
+  styleId: 'round',        // normal | round | line | randRect | dsj
+  level: 'M',              // 有 logo 时会被强制提升为 H
   foreground: '#1a73e8',
   background: '#ffffff',
   margin: 2,
   params: { dotScale: 0.9 },
+  logo: { src: '/tmp/logo.png', scale: 0.22 },  // 可选，比例上限 0.3
 });
 
-// 2a) 导出 SVG（H5 / 矢量）
-const svg = renderSVG(scene, 480);
+// 2a) 导出 SVG（矢量 / 测试）
+const svg = renderSVG(scene, 480, { watermark: '免费版水印' });
 
 // 2b) 画到小程序 Canvas 2D（type="2d"）
-// 详见 src/renderers/canvas2d.ts 顶部注释的完整示例
-renderCanvas2D(scene, ctx, cssSize * dpr);
+// 含 Logo 时需异步加载图片，务必 await；canvas 节点用于 createImage
+await renderCanvas2D(scene, { ctx, canvas }, cssSize * dpr);
 ```
 
 ## 开发与验证
@@ -73,10 +79,24 @@ npm run verify        # 一条命令跑全量：引擎类型 + 应用类型 + �
 ```bash
 npm run typecheck     # 引擎/渲染层类型检查（tsconfig.engine.json）
 npm run typecheck:app # Taro 应用层类型检查（页面/组件/服务）
-npm test              # 单元测试（vitest）44 项：引擎 + 会员规则 + 权益判定
-npm run build:weapp   # 编译小程序到 dist/
+npm test              # 单元测试（vitest）68 项
+npm run build:weapp   # 编译微信小程序到 dist/
 npm run dev:weapp     # watch 模式
+npm run build:alipay  # 支付宝小程序
+npm run build:tt      # 抖音小程序
 ```
+
+### 多端支持的真实边界
+
+微信 / 支付宝 / 抖音三端均已验证**可编译通过**。但能编译不等于功能等价：
+
+| 能力 | 微信 | 支付宝 / 抖音 |
+|---|---|---|
+| 引擎 + Canvas 渲染 + 导出保存 | ✅ | ✅ 预期可用（API 同名） |
+| 会员校验 / 支付 | ✅ 云开发 + 微信支付 | ❌ 需换平台方案 |
+
+`Taro.cloud`（云开发）与 `requestPayment` 是微信专有，支付宝/抖音需各自的
+云服务与支付接口。**多端目前只适合发布免费功能**，付费能力要按平台补适配层。
 
 ### 在微信开发者工具里跑
 
@@ -132,5 +152,13 @@ npm run dev:weapp
 
 - [x] **M1** 核心引擎：编码器 + 3 种风格 + Canvas/SVG 渲染 + 单测
 - [x] **M2** 可用小程序：Taro 页面、参数面板、实时预览、导出保存、历史记录
-- [x] **M3** 商业化：会员体系、微信支付（云函数）、水印/去水印、风格门控、开源声明页、埋点
-- [ ] **M4** 增强：更多风格、AI 风格云代理、多端适配
+- [x] **M3** 商业化：会员体系（服务端校验）、微信支付、水印/去水印、风格门控、开源声明页、埋点
+- [x] **M4** 增强：线条/电路风格、中心 Logo、会员高清导出、多端编译、AI 云函数骨架
+
+### AI 风格的真实状态
+
+qrbtf 的 AI 部分**不开源**，模型无法获取，因此本项目只提供
+`cloud/functions/aiStyle` 这个**服务端代理骨架**（作用是把第三方密钥留在服务端）。
+未接入模型时它会明确返回 `not_configured`，不会假装成功；
+前端也**尚无 AI 界面**，`FEATURES.aiStyle` 保持关闭。
+要做 AI 风格需自建 ControlNet 类服务或接第三方 API，并对生成结果做扫码回验。

@@ -21,6 +21,24 @@ export const PLANS: Plan[] = [
   { id: 'forever', name: '永久会员', price: 12800, days: 36500, desc: '一次购买 · 终身可用' },
 ];
 
+export interface ExportSize {
+  id: string;
+  label: string;
+  /** 导出图片边长(px) */
+  px: number;
+  /** 是否会员专享 */
+  premium: boolean;
+}
+
+/** 导出分辨率档位。高清档作为会员权益。 */
+export const EXPORT_SIZES: ExportSize[] = [
+  { id: 'std', label: '标准 720', px: 720, premium: false },
+  { id: 'hd', label: '高清 1440', px: 1440, premium: true },
+  { id: 'uhd', label: '超清 2160', px: 2160, premium: true },
+];
+
+export const DEFAULT_EXPORT_SIZE_ID = 'std';
+
 export const FEATURES = {
   /**
    * 演示支付：为 true 时跳过真实微信支付、直接本地开通会员，
@@ -28,6 +46,13 @@ export const FEATURES = {
    * 上线前务必改为 false，走云函数 + 微信支付。
    */
   mockPay: true,
+
+  /**
+   * AI 风格。当前仅有云函数骨架（cloud/functions/aiStyle），
+   * 未接入任何图像生成服务，也**尚无前端界面**，故保持关闭。
+   * 接入自有模型并实现前端入口后再打开。
+   */
+  aiStyle: false,
 };
 
 /**

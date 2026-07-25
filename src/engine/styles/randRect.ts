@@ -31,14 +31,14 @@ export const randRectStyle: StyleRenderer = {
     { key: 'eyeRadius', type: 'range', label: '定位点圆角', min: 0, max: 0.5, step: 0.05 },
   ],
   build(ctx) {
-    const { matrix, margin, foreground, params } = ctx;
+    const { margin, foreground, params } = ctx;
     const min = clamp(params.minScale ?? 0.5, 0.3, 1);
     const max = clamp(Math.max(params.maxScale ?? 1, min), 0.3, 1);
     const radius = clamp(params.radius ?? 0.1, 0, 0.5);
     const rng = mulberry32(params.seed ?? 1);
 
     const cmds: DrawCommand[] = [];
-    forEachDataModule(matrix, (r, c) => {
+    forEachDataModule(ctx, (r, c) => {
       const s = min + rng() * (max - min);
       const off = (1 - s) / 2;
       cmds.push({
