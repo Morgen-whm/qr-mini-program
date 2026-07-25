@@ -5,3 +5,8 @@ dist/
 .idea/
 .vscode/
 coverage/
+
+# Taro 编译产物
+dist/
+.temp/
+.rn_temp/

@@ -11,6 +11,25 @@
 import qrcode from 'qrcode-generator';
 import { ErrorCorrectLevel, QRMatrix, QRPointType } from './types';
 
+/** 编码失败的原因，便于 UI 分类提示 */
+export type QREncodeErrorCode = 'EMPTY' | 'OVERFLOW';
+
+/**
+ * 编码错误。底层库超容量时抛出的异常常常没有 message，
+ * 统一包装成带 code 与可读文案的错误，避免 UI 静默失败。
+ */
+export class QREncodeError extends Error {
+  readonly code: QREncodeErrorCode;
+  readonly cause?: unknown;
+
+  constructor(code: QREncodeErrorCode, message: string, cause?: unknown) {
+    super(message);
+    this.name = 'QREncodeError';
+    this.code = code;
+    this.cause = cause;
+  }
+}
+
 /**
  * 将字符串转为「每个字符码点 < 256」的 UTF-8 字节串，
  * 再以 Byte 模式喂给编码器——这样中文/emoji 都能正确编码，
@@ -88,12 +107,21 @@ function buildTypeTable(size: number): QRPointType[][] {
  */
 export function encode(text: string, level: ErrorCorrectLevel = 'M'): QRMatrix {
   if (!text) {
-    throw new Error('二维码内容不能为空');
+    throw new QREncodeError('EMPTY', '二维码内容不能为空');
   }
   // typeNumber = 0 表示自动选择能容纳内容的最小版本
   const qr = qrcode(0, level);
-  qr.addData(toUtf8ByteString(text), 'Byte');
-  qr.make();
+  try {
+    qr.addData(toUtf8ByteString(text), 'Byte');
+    qr.make();
+  } catch (e) {
+    // 底层库超容量时抛出的错误往往没有 message，这里统一成可读、可操作的提示
+    throw new QREncodeError(
+      'OVERFLOW',
+      '内容过长，超出二维码容量。请缩短内容，或降低纠错等级（如 H → M）。',
+      e,
+    );
+  }
 
   const size = qr.getModuleCount();
   const modules: boolean[][] = [];

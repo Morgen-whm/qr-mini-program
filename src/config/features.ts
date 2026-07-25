@@ -30,6 +30,12 @@ export const FEATURES = {
   mockPay: true,
 };
 
+/**
+ * 微信云开发环境 ID。接入真实支付（mockPay=false）时必须填写，
+ * 否则 Taro.cloud.callFunction 会因未初始化而失败。
+ */
+export const CLOUD_ENV = '';
+
 /** 格式化「分」为「元」展示 */
 export function formatPrice(fen: number): string {
   return (fen / 100).toFixed(2);

@@ -32,4 +32,11 @@ export interface RenderExtras {
   watermark?: string;
 }
 
+/**
+ * 水印条带占输出边长的比例。
+ * 有水印时二维码缩放到剩余区域，条带专用于文字，
+ * 从而完整保留二维码的安静区，避免影响扫描。
+ */
+export const WATERMARK_STRIP_RATIO = 0.08;
+
 export type { DrawScene };

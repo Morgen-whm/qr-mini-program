@@ -55,29 +55,53 @@ const svg = renderSVG(scene, 480);
 renderCanvas2D(scene, ctx, cssSize * dpr);
 ```
 
-## 开发
-
-### 引擎（可在本机直接验证）
+## 开发与验证
 
 ```bash
 npm install
-npm test          # 运行单元测试（vitest）12 项
-npm run typecheck # 引擎/渲染层类型检查（tsconfig.engine.json）
+npm run verify        # 一条命令跑全量：引擎类型 + 应用类型 + 单测 + 小程序编译
 ```
 
-### 小程序（需微信开发者工具）
+分开跑：
 
 ```bash
-npm install
-npm run dev:weapp     # 编译到 dist/，watch 模式
-# 然后用「微信开发者工具」导入本项目根目录（会读取 dist/ 与 project.config.json）
+npm run typecheck     # 引擎/渲染层类型检查（tsconfig.engine.json）
+npm run typecheck:app # Taro 应用层类型检查（页面/组件/服务）
+npm test              # 单元测试（vitest）18 项
+npm run build:weapp   # 编译小程序到 dist/
+npm run dev:weapp     # watch 模式
+```
+
+### 在微信开发者工具里跑
+
+```bash
+npm run dev:weapp
+# 用「微信开发者工具」导入本项目根目录（读取 dist/ 与 project.config.json）
 # appid 暂用 touristappid（体验），正式发布替换为你的 AppID
 ```
 
-> 说明：小程序端的实机验证需在微信开发者工具中进行；本仓库 CI/本机仅验证与平台无关的
-> 引擎层（encoder / styles / renderers），Taro 页面层依赖微信运行时。
+> `npm run verify` 覆盖到「能否编译、类型是否正确、引擎逻辑是否正确」。
+> 真机交互（授权保存相册、支付弹窗）仍需在微信开发者工具/真机验证。
 
 保存到相册需要用户授权 `scope.writePhotosAlbum`（代码已处理拒绝后引导到设置页）。
+
+## 工程注意事项
+
+- **webpack 版本被锁定**（`package.json` 的 `overrides`）：webpack ≥5.99 在
+  `ProgressPlugin.apply()` 里二次校验 options，而 Taro 继承的 webpackbar 会把自己的
+  选项写回 `this.options`，导致编译直接崩溃。锁定 `5.91.0` 规避，升级 Taro 时可重新评估。
+- **根 package.json 不能加 `"type": "module"`**：Taro 工具链（`babel.config.js` 等）按
+  CommonJS 加载，加了会导致构建失败。
+
+## 已知限制（商用前需处理）
+
+- **会员校验目前在客户端**：`services/membership` 读本地 Storage，用户可篡改。
+  正式商用必须以服务端（云函数）校验为准，客户端只做展示与快速判定。
+- **演示支付默认开启**：`src/config/features.ts` 的 `FEATURES.mockPay = true` 会跳过真实
+  支付直接开通。上线前置为 `false`，并填 `CLOUD_ENV`、部署 `cloud/functions/pay`。
+- **历史页每条记录一个 Canvas**：条数多时（上限 50）在低端机上可能有性能压力，
+  后续可改为懒渲染或缓存缩略图。
+- **透明背景**：定位点内环靠背景色覆盖实现，背景透明时会自动回退为白色（否则扫不出）。
 
 ## 路线（详见技术方案）
 

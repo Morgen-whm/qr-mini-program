@@ -19,6 +19,11 @@ interface Props {
   watermark?: string;
   /** 绘制完成回调，返回 canvas 节点与物理像素尺寸(用于导出) */
   onReady?: (canvas: any, pixelSize: number) => void;
+  /**
+   * 生成失败回调（如内容超出二维码容量）。
+   * 不提供时组件会自行 toast，避免静默失败让用户以为"点了没反应"。
+   */
+  onError?: (message: string) => void;
 }
 
 export default function QRPreview({
@@ -28,8 +33,11 @@ export default function QRPreview({
   canvasId = 'qrcanvas',
   watermark,
   onReady,
+  onError,
 }: Props) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** 上一次提示过的错误，避免防抖重绘时反复弹同一个 toast */
+  const lastError = useRef<string | null>(null);
 
   const draw = () => {
     const query = Taro.createSelectorQuery();
@@ -47,9 +55,17 @@ export default function QRPreview({
         try {
           const scene = generate(text, options);
           renderCanvas2D(scene, ctx, pixelSize, { watermark });
+          lastError.current = null;
           onReady && onReady(canvas, pixelSize);
-        } catch {
-          // 内容为空等异常忽略，等待下次有效输入
+        } catch (e: any) {
+          // 内容为空是输入过程中的正常中间态，静默即可；
+          // 其余错误（典型是超出容量）必须让用户看到，否则表现为"点了没反应"。
+          if (e?.code === 'EMPTY') return;
+          const msg = e?.message || '二维码生成失败';
+          if (lastError.current === msg) return;
+          lastError.current = msg;
+          if (onError) onError(msg);
+          else Taro.showToast({ title: msg, icon: 'none', duration: 2500 });
         }
       });
   };

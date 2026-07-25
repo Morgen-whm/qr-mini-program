@@ -72,6 +72,8 @@ export default function History() {
                 options={toOptions(it)}
                 size={96}
                 canvasId={`hist-${it.id}`}
+                // 缩略图静默失败即可，否则一屏历史会弹出一连串 toast
+                onError={() => undefined}
               />
             </View>
             <View className="meta" onClick={() => onPick(it)}>

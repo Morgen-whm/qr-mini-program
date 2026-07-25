@@ -3,7 +3,12 @@
  * 用途：① 矢量导出；② H5 端复用；③ 无 canvas 环境下（如单测）验证渲染结果。
  */
 import { DrawScene } from '../engine/model/drawCommand';
-import { RenderExtras } from './types';
+import { RenderExtras, WATERMARK_STRIP_RATIO } from './types';
+
+/** 保留 3 位小数，避免浮点数把 SVG 属性写得又长又脏 */
+function round(n: number): number {
+  return Math.round(n * 1000) / 1000;
+}
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -23,12 +28,18 @@ export function renderSVG(
   extras: RenderExtras = {},
 ): string {
   const L = scene.logicalSize;
+  // 与 canvas 渲染器保持一致：有水印时在底部预留条带（逻辑单位），
+  // 二维码本身仍占 L×L，安静区不被侵占。
+  const strip = extras.watermark ? L * (WATERMARK_STRIP_RATIO / (1 - WATERMARK_STRIP_RATIO)) : 0;
+  const totalH = L + strip;
   const parts: string[] = [];
   parts.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${pixelSize}" height="${pixelSize}" viewBox="0 0 ${L} ${L}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${pixelSize}" height="${pixelSize}" viewBox="0 0 ${L} ${round(totalH)}">`,
   );
   if (scene.background && scene.background !== 'transparent') {
-    parts.push(`<rect x="0" y="0" width="${L}" height="${L}" fill="${esc(scene.background)}"/>`);
+    parts.push(
+      `<rect x="0" y="0" width="${L}" height="${round(totalH)}" fill="${esc(scene.background)}"/>`,
+    );
   }
 
   for (const cmd of scene.commands) {
@@ -57,9 +68,9 @@ export function renderSVG(
   }
 
   if (extras.watermark) {
-    const fs = (L * 0.035).toFixed(2);
+    const fs = round(strip * 0.5);
     parts.push(
-      `<text x="${L / 2}" y="${L - 0.5}" font-size="${fs}" fill="#8a9099" fill-opacity="0.5" text-anchor="middle" font-family="sans-serif">${esc(extras.watermark)}</text>`,
+      `<text x="${L / 2}" y="${round(L + strip / 2)}" font-size="${fs}" fill="#8a9099" fill-opacity="0.55" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif">${esc(extras.watermark)}</text>`,
     );
   }
 

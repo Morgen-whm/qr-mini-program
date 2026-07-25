@@ -2,12 +2,13 @@
   "name": "qr-mini-program",
   "version": "0.1.0",
   "private": true,
-  "description": "参数化二维码美化引擎（小程序商用）· M1 核心引擎",
-  "type": "module",
+  "description": "参数化二维码美化引擎（小程序商用）",
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.engine.json",
+    "typecheck:app": "tsc --noEmit -p tsconfig.json",
+    "verify": "npm run typecheck && npm run typecheck:app && npm test && npm run build:weapp",
     "dev:weapp": "taro build --type weapp --watch",
     "build:weapp": "taro build --type weapp",
     "dev:h5": "taro build --type h5 --watch",
@@ -36,5 +37,8 @@
     "babel-preset-taro": "3.6.34",
     "typescript": "^5.4.0",
     "vitest": "^1.6.0"
+  },
+  "overrides": {
+    "webpack": "5.91.0"
   }
 }

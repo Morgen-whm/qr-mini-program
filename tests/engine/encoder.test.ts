@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { encode } from '../../src/engine/encoder/qrcode';
+import { encode, QREncodeError } from '../../src/engine/encoder/qrcode';
 import { QRPointType } from '../../src/engine/encoder/types';
 
 describe('encoder', () => {
@@ -50,7 +50,27 @@ describe('encoder', () => {
     expect(large).toBeGreaterThan(small);
   });
 
-  it('空内容抛错', () => {
-    expect(() => encode('', 'M')).toThrow();
+  it('空内容抛出 QREncodeError(EMPTY)', () => {
+    expect(() => encode('', 'M')).toThrow(QREncodeError);
+    try {
+      encode('', 'M');
+    } catch (e: any) {
+      expect(e.code).toBe('EMPTY');
+    }
+  });
+
+  it('超容量内容抛出 QREncodeError(OVERFLOW) 且带可读提示', () => {
+    // 800 个汉字 = 2400 字节，远超 version 40 / level H 的容量
+    const tooLong = '中'.repeat(800);
+    expect(() => encode(tooLong, 'H')).toThrow(QREncodeError);
+    try {
+      encode(tooLong, 'H');
+      throw new Error('should have thrown');
+    } catch (e: any) {
+      expect(e.code).toBe('OVERFLOW');
+      // 底层库的异常没有 message，必须由我们补上可操作文案
+      expect(e.message).toBeTruthy();
+      expect(e.message).toContain('内容过长');
+    }
   });
 });

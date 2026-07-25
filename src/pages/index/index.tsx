@@ -12,6 +12,7 @@ import { useQRStore } from '../../store/qrStore';
 import { useUserStore, selectIsMember } from '../../store/userStore';
 import { ErrorCorrectLevel, GenerateOptions } from '../../engine';
 import { track } from '../../services/analytics';
+import { WATERMARK_TEXT } from '../../config/features';
 import './index.scss';
 
 const LEVELS: ErrorCorrectLevel[] = ['L', 'M', 'Q', 'H'];
@@ -71,7 +72,7 @@ export default function Index() {
           text={s.text || ' '}
           options={options}
           size={240}
-          watermark={isMember ? undefined : 'qrbtf 小程序生成'}
+          watermark={isMember ? undefined : WATERMARK_TEXT}
         />
       </View>
 
