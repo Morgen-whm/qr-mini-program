@@ -1,9 +1,9 @@
 /**
  * 生成页：输入内容 → 选风格 → 调参/选色 → 实时预览 → 去结果页导出。
  */
-import { View, Text, Textarea, Button } from '@tarojs/components';
+import { View, Text, Textarea, Button, Canvas } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import QRPreview from '../../components/QRPreview';
 import StylePicker from '../../components/StylePicker';
 import ParamPanel from '../../components/ParamPanel';
@@ -14,7 +14,11 @@ import { useUserStore, selectIsMember } from '../../store/userStore';
 import { ErrorCorrectLevel, GenerateOptions } from '../../engine';
 import { track } from '../../services/analytics';
 import { WATERMARK_TEXT } from '../../config/features';
+import { importFromAlbum, importByScan, QRDecodeError } from '../../services/qrDecode';
 import './index.scss';
+
+/** 用于识别用户上传二维码的隐藏画布 id */
+const DECODE_CANVAS_ID = 'qr-decode-canvas';
 
 const LEVELS: ErrorCorrectLevel[] = ['L', 'M', 'Q', 'H'];
 
@@ -27,6 +31,41 @@ export default function Index() {
   useDidShow(() => {
     void verify();
   });
+
+  const [importing, setImporting] = useState(false);
+
+  /** 导入已有二维码：识别出内容后交给引擎重新生成艺术二维码 */
+  const runImport = async (fn: () => Promise<string>, source: string) => {
+    if (importing) return;
+    setImporting(true);
+    Taro.showLoading({ title: '识别中' });
+    try {
+      const content = await fn();
+      s.setText(content);
+      Taro.hideLoading();
+      track('qr_import_success', { source });
+      Taro.showToast({ title: '识别成功', icon: 'success' });
+    } catch (e: any) {
+      Taro.hideLoading();
+      if (e?.code === 'CANCELLED') return;
+      track('qr_import_failed', { source, code: e?.code });
+
+      // 相册识别失败时，引导用微信原生扫码重试——它对拍歪/模糊的照片更鲁棒
+      if (source === 'album' && e instanceof QRDecodeError && e.code === 'NOT_FOUND') {
+        const r = await Taro.showModal({
+          title: '没能识别出二维码',
+          content: '可以裁剪到只留二维码后重试，或改用微信扫码识别（对拍摄的照片更准）。',
+          confirmText: '扫码识别',
+          cancelText: '知道了',
+        });
+        if (r.confirm) await runImport(importByScan, 'scan');
+        return;
+      }
+      Taro.showToast({ title: e?.message || '识别失败', icon: 'none', duration: 2500 });
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const onLockedStyle = () => {
     track('premium_style_locked_tap');
@@ -86,15 +125,34 @@ export default function Index() {
       </View>
 
       <View className="card">
-        <Text className="card-title">内容</Text>
+        <View className="card-head">
+          <Text className="card-title nomb">内容</Text>
+          <View className="import-btns">
+            <Text
+              className={`import-btn ${importing ? 'disabled' : ''}`}
+              onClick={() => runImport(() => importFromAlbum(DECODE_CANVAS_ID), 'album')}
+            >
+              导入二维码图片
+            </Text>
+            <Text
+              className={`import-btn ${importing ? 'disabled' : ''}`}
+              onClick={() => runImport(importByScan, 'scan')}
+            >
+              扫码
+            </Text>
+          </View>
+        </View>
         <Textarea
           className="text-input"
           value={s.text}
-          placeholder="输入网址、文本或名片信息"
+          placeholder="输入网址、文本，或导入一张已有二维码图片"
           maxlength={800}
           autoHeight
           onInput={(e) => s.setText(e.detail.value)}
         />
+        <Text className="import-hint">
+          导入后会识别出原二维码的内容，再用所选风格重新生成，保证清晰可扫
+        </Text>
       </View>
 
       <View className="card">
@@ -157,6 +215,9 @@ export default function Index() {
             : '等级越高越抗遮挡与磨损，但可容纳的内容更少'}
         </Text>
       </View>
+
+      {/* 识别用的离屏画布：不参与布局，仅用于把上传图片画出来取像素 */}
+      <Canvas type="2d" id={DECODE_CANVAS_ID} className="decode-canvas" />
 
       <View className="footer">
         <Button className="btn ghost" onClick={() => Taro.navigateTo({ url: '/pages/history/history' })}>

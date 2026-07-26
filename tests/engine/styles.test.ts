@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { generate, listStyles } from '../../src/engine';
+import { generate, listStyles, encode } from '../../src/engine';
+import { alignmentCenters } from '../../src/engine/encoder/alignment';
 import { renderSVG } from '../../src/renderers/svg';
 
 describe('styles & generate', () => {
@@ -32,12 +33,53 @@ describe('styles & generate', () => {
 
   it('每种风格都能正常出图，且都包含 3 个定位点', () => {
     for (const s of listStyles()) {
-      const scene = generate('https://example.com/all-styles', { styleId: s.id });
+      const scene = generate('https://example.com/all-styles', {
+        styleId: s.id,
+        foreground: '#111111',
+        background: '#ffffff',
+      });
       expect(scene.commands.length).toBeGreaterThan(20);
+      // 定位点中心是 3×3 的前景色实心块（对齐图案的内环虽也是 3×3，但为背景色）
       const eyeCenters = scene.commands.filter(
-        (c) => c.kind === 'rect' && c.w === 3 && c.h === 3,
+        (c) => c.kind === 'rect' && c.w === 3 && c.h === 3 && c.fill === '#111111',
       );
       expect(eyeCenters.length).toBe(3);
+    }
+  });
+
+  it('每种风格都按规范实心绘制对齐图案（不做风格化，否则解码器会失去透视基准）', () => {
+    // 用足够长的内容确保版本 ≥2，从而存在对齐图案
+    const text = 'https://example.com/' + 'x'.repeat(120);
+    const MARGIN = 2;
+
+    for (const s of listStyles()) {
+      const scene = generate(text, {
+        styleId: s.id,
+        margin: MARGIN,
+        foreground: '#111111',
+        background: '#ffffff',
+      });
+      const matrix = encode(text, 'M');
+      const centers = alignmentCenters(matrix.size);
+      expect(centers.length).toBeGreaterThan(0);
+
+      const hasRect = (x: number, y: number, w: number, fill: string) =>
+        scene.commands.some(
+          (c) =>
+            c.kind === 'rect' &&
+            Math.abs(c.x - x) < 1e-6 &&
+            Math.abs(c.y - y) < 1e-6 &&
+            Math.abs(c.w - w) < 1e-6 &&
+            c.fill === fill,
+        );
+
+      for (const [ar, ac] of centers) {
+        const x = MARGIN + ac - 2;
+        const y = MARGIN + ar - 2;
+        expect(hasRect(x, y, 5, '#111111')).toBe(true); // 外框 5×5 实心
+        expect(hasRect(x + 1, y + 1, 3, '#ffffff')).toBe(true); // 内环挖空
+        expect(hasRect(x + 2, y + 2, 1, '#111111')).toBe(true); // 中心点
+      }
     }
   });
 

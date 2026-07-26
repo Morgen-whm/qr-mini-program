@@ -3,7 +3,7 @@
  * 孤立的点保持断开，整体呈现电路板的走线质感。
  */
 import { StyleRenderer, isDataModule } from './base';
-import { buildEyes } from './eyes';
+import { buildFunctionPatterns } from './patterns';
 import { DrawCommand } from '../model/drawCommand';
 import { clamp } from '../utils/rng';
 
@@ -78,7 +78,7 @@ export const dsjStyle: StyleRenderer = {
       }
     }
 
-    cmds.push(...buildEyes(ctx, clamp(params.eyeRadius ?? 0.3, 0, 0.5)));
+    cmds.push(...buildFunctionPatterns(ctx, clamp(params.eyeRadius ?? 0.3, 0, 0.5)));
     return cmds;
   },
 };

@@ -3,7 +3,7 @@
  * 得到简洁的条纹质感。相邻点越多，线条越长。
  */
 import { StyleRenderer, collectRuns } from './base';
-import { buildEyes } from './eyes';
+import { buildFunctionPatterns } from './patterns';
 import { DrawCommand } from '../model/drawCommand';
 import { clamp } from '../utils/rng';
 
@@ -59,7 +59,7 @@ export const lineStyle: StyleRenderer = {
         fill: foreground,
       });
     }
-    cmds.push(...buildEyes(ctx, clamp(params.eyeRadius ?? 0.25, 0, 0.5)));
+    cmds.push(...buildFunctionPatterns(ctx, clamp(params.eyeRadius ?? 0.25, 0, 0.5)));
     return cmds;
   },
 };

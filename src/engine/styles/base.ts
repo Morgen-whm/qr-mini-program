@@ -45,14 +45,28 @@ export function isPositionEye(t: QRPointType): boolean {
   return t === QRPointType.POS_CENTER || t === QRPointType.POS_OTHER;
 }
 
+/** 是否是对齐图案区域 */
+export function isAlignment(t: QRPointType): boolean {
+  return t === QRPointType.ALIGN_CENTER || t === QRPointType.ALIGN_OTHER;
+}
+
+/**
+ * 是否是「功能图案」——定位点与对齐图案。
+ * 解码器靠它们定位与做透视校正，必须按规范实心绘制、不可风格化，
+ * 因此这些点不参与数据点遍历，统一交给 buildFunctionPatterns。
+ */
+export function isFunctionPattern(t: QRPointType): boolean {
+  return isPositionEye(t) || isAlignment(t);
+}
+
 /**
  * 该坐标是否为「需要按数据点绘制」的黑点。
- * 排除定位点（交给 buildEyes 单独画）与被 skip 命中的点（如 Logo 区域）。
+ * 排除功能图案（交给 buildFunctionPatterns 单独画）与被 skip 命中的点（如 Logo 区域）。
  */
 export function isDataModule(ctx: StyleContext, r: number, c: number): boolean {
   const { matrix, skip } = ctx;
   if (r < 0 || c < 0 || r >= matrix.size || c >= matrix.size) return false;
-  if (isPositionEye(matrix.typeTable[r][c])) return false;
+  if (isFunctionPattern(matrix.typeTable[r][c])) return false;
   if (!matrix.modules[r][c]) return false;
   if (skip && skip(r, c)) return false;
   return true;

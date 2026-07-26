@@ -8,7 +8,7 @@ export type ErrorCorrectLevel = 'L' | 'M' | 'Q' | 'H';
 
 /** 每个点在二维码里的语义角色，供风格算法区分处理（如把定位点画成特殊眼睛） */
 export enum QRPointType {
-  /** 普通数据点（含对齐点，M1 暂不单独区分对齐点） */
+  /** 普通数据点，可自由风格化 */
   DATA = 0,
   /** 三个定位点(回字形)的中心 3×3 实心块 */
   POS_CENTER = 1,
@@ -16,6 +16,10 @@ export enum QRPointType {
   POS_OTHER = 2,
   /** 时序点（第 6 行 / 第 6 列的黑白相间线） */
   TIMING = 3,
+  /** 对齐图案的中心点 */
+  ALIGN_CENTER = 4,
+  /** 对齐图案的其余部分（5×5 范围内） */
+  ALIGN_OTHER = 5,
 }
 
 /** 二维码点阵矩阵 */

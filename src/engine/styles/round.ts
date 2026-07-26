@@ -2,7 +2,7 @@
  * 圆点风格：数据点画成圆点，定位点默认带圆角，观感更柔和。
  */
 import { StyleRenderer, forEachDataModule } from './base';
-import { buildEyes } from './eyes';
+import { buildFunctionPatterns } from './patterns';
 import { DrawCommand } from '../model/drawCommand';
 import { clamp } from '../utils/rng';
 
@@ -33,7 +33,7 @@ export const roundStyle: StyleRenderer = {
         fill: foreground,
       });
     });
-    cmds.push(...buildEyes(ctx, clamp(params.eyeRadius ?? 0.5, 0, 0.5)));
+    cmds.push(...buildFunctionPatterns(ctx, clamp(params.eyeRadius ?? 0.5, 0, 0.5)));
     return cmds;
   },
 };

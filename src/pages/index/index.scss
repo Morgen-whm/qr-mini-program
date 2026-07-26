@@ -41,6 +41,40 @@
       }
     }
 
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+
+      .nomb {
+        margin-bottom: 0;
+      }
+
+      .import-btns {
+        display: flex;
+        gap: 20px;
+
+        .import-btn {
+          font-size: 26px;
+          color: var(--brand, #1a73e8);
+          padding: 4px 0;
+
+          &.disabled {
+            opacity: 0.45;
+          }
+        }
+      }
+    }
+
+    .import-hint {
+      display: block;
+      margin-top: 16px;
+      font-size: 22px;
+      color: #8a9099;
+      line-height: 1.5;
+    }
+
     .text-input {
       width: 100%;
       min-height: 88px;
@@ -72,6 +106,15 @@
         opacity: 0.45;
       }
     }
+  }
+
+  /* 解码画布：移出可视区域但保持可渲染，用于读取上传图片的像素 */
+  .decode-canvas {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    width: 800px;
+    height: 800px;
   }
 
   .level-hint {

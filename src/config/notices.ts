@@ -9,6 +9,12 @@ export const NOTICES = `本小程序使用了以下开源组件，依其许可�
 许可：MIT License
 主页：github.com/kazuhikoarase/qrcode-generator
 
+【jsQR】
+用途：识别用户上传的二维码图片
+作者：Cosmo Wolfe
+许可：Apache License 2.0
+主页：github.com/cozmo/jsQR
+
 【设计参考：react-qrbtf】
 参数化风格思路参考 react-qrbtf（MIT，作者 CPunisher / latentcat），
 渲染层为面向小程序 Canvas 的自研实现，未直接复制其源码。

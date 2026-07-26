@@ -4,7 +4,7 @@
  */
 import { StyleRenderer } from './base';
 import { forEachDataModule } from './base';
-import { buildEyes } from './eyes';
+import { buildFunctionPatterns } from './patterns';
 import { DrawCommand } from '../model/drawCommand';
 import { clamp } from '../utils/rng';
 
@@ -42,7 +42,7 @@ export const normalStyle: StyleRenderer = {
         fill: foreground,
       });
     });
-    cmds.push(...buildEyes(ctx, clamp(params.eyeRadius ?? 0, 0, 0.5)));
+    cmds.push(...buildFunctionPatterns(ctx, clamp(params.eyeRadius ?? 0, 0, 0.5)));
     return cmds;
   },
 };

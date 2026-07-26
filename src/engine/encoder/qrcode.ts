@@ -10,6 +10,7 @@
  */
 import qrcode from 'qrcode-generator';
 import { ErrorCorrectLevel, QRMatrix, QRPointType } from './types';
+import { alignmentCenters } from './alignment';
 
 /** 编码失败的原因，便于 UI 分类提示 */
 export type QREncodeErrorCode = 'EMPTY' | 'OVERFLOW';
@@ -88,6 +89,19 @@ function buildTypeTable(size: number): QRPointType[][] {
         table[ar + dr][ac + dc] = isCenter
           ? QRPointType.POS_CENTER
           : QRPointType.POS_OTHER;
+      }
+    }
+  }
+
+  // 对齐图案：解码器靠它做透视校正，必须单独标注，否则风格化后会扫不出
+  for (const [ar, ac] of alignmentCenters(size)) {
+    for (let dr = -2; dr <= 2; dr++) {
+      for (let dc = -2; dc <= 2; dc++) {
+        const r = ar + dr;
+        const c = ac + dc;
+        if (r < 0 || c < 0 || r >= size || c >= size) continue;
+        table[r][c] =
+          dr === 0 && dc === 0 ? QRPointType.ALIGN_CENTER : QRPointType.ALIGN_OTHER;
       }
     }
   }

@@ -3,7 +3,7 @@
  * 产生手绘/像素跳动的质感。
  */
 import { StyleRenderer, forEachDataModule } from './base';
-import { buildEyes } from './eyes';
+import { buildFunctionPatterns } from './patterns';
 import { DrawCommand } from '../model/drawCommand';
 import { mulberry32, clamp } from '../utils/rng';
 
@@ -51,7 +51,7 @@ export const randRectStyle: StyleRenderer = {
         fill: foreground,
       });
     });
-    cmds.push(...buildEyes(ctx, clamp(params.eyeRadius ?? 0.2, 0, 0.5)));
+    cmds.push(...buildFunctionPatterns(ctx, clamp(params.eyeRadius ?? 0.2, 0, 0.5)));
     return cmds;
   },
 };

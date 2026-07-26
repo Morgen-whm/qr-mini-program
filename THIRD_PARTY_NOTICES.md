@@ -38,6 +38,34 @@ THE SOFTWARE.
 
 ---
 
+## jsQR
+
+- 用途：识别用户上传的二维码图片（本地解码）
+- 作者：Cosmo Wolfe
+- 许可：**Apache License 2.0**
+- 主页：https://github.com/cozmo/jsQR
+
+Apache-2.0 允许闭源商用，但要求：保留版权与许可声明、保留 NOTICE（若有）、
+并在修改文件时注明改动。本项目仅调用其 API，未修改其源码。
+
+```
+Copyright 2018 Cosmo Wolfe
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```
+
+---
+
 ## 设计参考：react-qrbtf
 
 本项目的参数化风格思路参考了 react-qrbtf（MIT License，作者 CPunisher / latentcat），

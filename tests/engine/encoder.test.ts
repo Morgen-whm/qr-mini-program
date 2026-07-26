@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { encode, QREncodeError } from '../../src/engine/encoder/qrcode';
 import { QRPointType } from '../../src/engine/encoder/types';
+import { alignmentCenters, versionFromSize } from '../../src/engine/encoder/alignment';
 
 describe('encoder', () => {
   it('生成方阵，边长为奇数且 >= 21', () => {
@@ -28,6 +29,36 @@ describe('encoder', () => {
       expect(m.modules[ar + 1][ac + 1]).toBe(false);
       // 中心 3x3 为黑
       expect(m.modules[ar + 3][ac + 3]).toBe(true);
+    }
+  });
+
+  it('对齐图案位置表与真实编码结果吻合（校验标准表没抄错）', () => {
+    // 覆盖多个版本：内容越长版本越高，对齐图案数量越多
+    for (const len of [50, 150, 400, 900]) {
+      const m = encode('A'.repeat(len), 'M');
+      const centers = alignmentCenters(m.size);
+      // version 1 无对齐图案；其余至少 1 个
+      if (versionFromSize(m.size) === 1) {
+        expect(centers.length).toBe(0);
+        continue;
+      }
+      expect(centers.length).toBeGreaterThan(0);
+
+      for (const [ar, ac] of centers) {
+        // 对齐图案形态固定：中心黑、四周一圈白、再外一圈黑
+        expect(m.modules[ar][ac]).toBe(true); // 中心
+        expect(m.modules[ar - 1][ac]).toBe(false); // 内环
+        expect(m.modules[ar + 1][ac]).toBe(false);
+        expect(m.modules[ar][ac - 1]).toBe(false);
+        expect(m.modules[ar][ac + 1]).toBe(false);
+        expect(m.modules[ar - 2][ac]).toBe(true); // 外框
+        expect(m.modules[ar + 2][ac]).toBe(true);
+        expect(m.modules[ar][ac - 2]).toBe(true);
+        expect(m.modules[ar][ac + 2]).toBe(true);
+        // typeTable 也要标对
+        expect(m.typeTable[ar][ac]).toBe(QRPointType.ALIGN_CENTER);
+        expect(m.typeTable[ar - 2][ac]).toBe(QRPointType.ALIGN_OTHER);
+      }
     }
   });
 
